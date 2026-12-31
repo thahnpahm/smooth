@@ -1,6 +1,6 @@
 # Smooth: hướng dẫn cho AI
 
-App Windows 11 viết bằng Rust, thay thanh taskbar, Start, Alt+Tab và quick settings. Đây là bản riêng của người dùng để cải thiện tính năng, tách từ [fursonek/smooth](https://github.com/fursonek/smooth) **v0.7.1**. Trả lời người dùng bằng tiếng Việt; mã nguồn, chú thích và commit thì theo repo gốc, viết tiếng Anh.
+App Windows 11 viết bằng Rust, thay thanh taskbar, Start, Alt+Tab và quick settings. Đây là bản fork của người dùng ([thahnpahm/smooth](https://github.com/thahnpahm/smooth), **public**), tách từ [fursonek/smooth](https://github.com/fursonek/smooth) **v0.7.1**. Trả lời người dùng bằng tiếng Việt; mã nguồn, chú thích và commit thì theo repo gốc, viết tiếng Anh.
 
 Đọc trước khi sửa: `docs/DESIGN.md` (cách hoạt động và lý do), `CONTRIBUTING.md` (cách sửa), `README.md` (tính năng, phím tắt).
 
@@ -57,17 +57,25 @@ powershell -ExecutionPolicy Bypass -File cai-dat.ps1 -KhoiPhuc
 
 - Năm luật ở đầu `docs/DESIGN.md` phải giữ, quan trọng nhất: luôn trả lại được taskbar của Windows dù app bị tắt ngang, và không chạy gì khi không có gì xảy ra (đây là lý do app nhẹ).
 - Không cài đè lên bản đang dùng (`--install`, chép vào `%LOCALAPPDATA%\Programs\Smooth`), không tắt app đang chạy, không sửa `%LOCALAPPDATA%\Smooth` khi chưa được đồng ý.
-- App tự báo khi repo gốc có bản mới. Bấm "Update now" là bản tự sửa bị thay bằng bản gốc: nhắc người dùng khi giao bản cài.
+- Repo này **public**: không ghi thông tin cá nhân, tên công ty, đường dẫn riêng của máy vào mã, tài liệu, bài kiểm tra hay commit. Email commit dùng địa chỉ `users.noreply.github.com` đã đặt sẵn trong repo.
+- App nhận cập nhật từ `REPO` trong `crates/core/src/release.rs`, là bản fork này. Đừng để nó trỏ lại repo gốc khi ghép bản mới: "Update now" sẽ xóa mọi thứ đã sửa.
 - Chữ trên giao diện đi qua `tr("…")`, khóa là tiếng Anh. Thêm một chữ mới thì thêm một dòng vào cả 39 file trong `lang/` (trừ `en.txt`): bài kiểm tra không cho file nào thiếu hay thừa so với `pl.txt`.
 - Tính năng mới cần cài đặt thì mặc định giữ nguyên cách chạy cũ. Không thêm thư viện khi chưa thật cần.
 - Giấy phép GPL-3.0: dùng riêng thì thoải mái, đưa bản đã sửa cho người khác thì phải kèm mã nguồn. Giữ nguyên các file `LICENSE`.
-- Remote tên `upstream`, chỉ để lấy bản mới. Không push, không mở Pull Request hay issue lên repo gốc khi chưa được yêu cầu. Đừng đổi tên thành `origin`: lệnh `tao` sẽ tự kéo `main` theo repo gốc.
-- Mỗi AI (Claude Code, Antigravity) làm trong một bản sao git riêng, không sửa thẳng ở đây. Từ thư mục gốc dự án chạy `node ../../.agents/hooks/ban-sao.mjs tao "smooth" <tên-việc> <claude|agy>`, sửa trong folder lệnh đó in ra, commit từng file theo tên, rồi chạy lệnh `gop` nó in ra. Commit và gộp trên máy theo cách này thì không cần hỏi. Báo "Không lấy được bản mới từ GitHub" là bình thường vì không có `origin`.
+- `origin` là bản fork, `upstream` là repo gốc, chỉ để lấy bản mới. Chỉ push hoặc phát hành khi người dùng yêu cầu. Không mở Pull Request hay issue lên repo gốc khi chưa được yêu cầu; lệnh `gh` phải kèm `-R thahnpahm/smooth`, nếu không nó có thể chọn repo gốc.
+- Mỗi AI (Claude Code, Antigravity) làm trong một bản sao git riêng, không sửa thẳng ở đây. Từ thư mục gốc dự án chạy `node ../../.agents/hooks/ban-sao.mjs tao "smooth" <tên-việc> <claude|agy>`, sửa trong folder lệnh đó in ra, commit từng file theo tên, rồi chạy lệnh `gop` nó in ra. Commit và gộp trên máy theo cách này thì không cần hỏi.
 - `tao` báo dự án còn sửa dở thì sửa ngay ở đây và không commit khi chưa được yêu cầu. Thay đổi không phải của mình thì để nguyên. Bị báo file đang có phiên khác sửa thì làm phần khác hoặc báo người dùng, không tự mở khóa.
 - Không sửa thứ người dùng không yêu cầu. Họ chỉ hỏi hoặc nhờ kiểm tra thì trả lời, không tự sửa.
 - File có đuôi `-thahn` là bản xung đột do OneDrive tạo: không sửa nhầm vào đó, không commit; thấy bản mới thì báo người dùng.
 
-**Lấy bản mới của repo gốc** (khi được yêu cầu): `git fetch upstream --tags`, tạo bản sao, `git merge vX.Y.Z` trong đó, xử lý trùng nhau, kiểm tra rồi `gop`. Sửa số phiên bản ở dòng đầu file này.
+**Lấy bản mới của repo gốc** (khi được yêu cầu): `git fetch upstream --tags`, tạo bản sao, `git merge vX.Y.Z` trong đó, xử lý trùng nhau, kiểm tra rồi `gop`. Sửa số phiên bản ở dòng đầu file này. App không còn báo khi repo gốc có bản mới, nên phải tự xem.
+
+**Phát hành bản mới** (chỉ khi được yêu cầu):
+
+1. Số phiên bản là số gốc với phần cuối nhân 100 rồi cộng dần: gốc 0.7.1 thì 0.7.101, 0.7.102; gốc 0.8.0 thì 0.8.1, 0.8.2. Phải lớn hơn bản trước, app không lùi về số nhỏ hơn.
+2. Thêm mục `## x.y.z` đầu `CHANGELOG.md`, viết tiếng Việt cho người dùng (app hiện nguyên văn), sửa `version` trong `Cargo.toml`, chạy `cargo check` để `Cargo.lock` theo. Kiểm tra, `gop`.
+3. Build `--release` trong bản sao, `smooth.exe --version` phải ra đúng số.
+4. `git push origin main`, `git tag vx.y.z`, `git push origin vx.y.z`, rồi `gh release create vx.y.z <smooth.exe> -R thahnpahm/smooth --title "Smooth x.y.z" --notes-file <mục changelog>`. Tên file phải là `smooth.exe`, không để bản nháp hay prerelease.
 
 ## Xong việc
 

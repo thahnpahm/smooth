@@ -1,5 +1,10 @@
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
 <h1 align="center">Smooth</h1>
+
+> **This is a personal fork** of [fursonek/smooth](https://github.com/fursonek/smooth), changed since 31 December 2026 and not made or endorsed by its
+> author. It adds a search bar of its own on <kbd>Alt</kbd>+<kbd>Space</kbd>, finds folders by their exact name first, and takes its updates from
+> [this repository](https://github.com/thahnpahm/smooth/releases). What was changed is in the [changelog](CHANGELOG.md). For the original, its downloads and
+> its community, go to the link above.
 <p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
 <p align="center"><a href="https://github.com/fursonek/smooth/releases/latest">Download</a> · <a href="https://discord.gg/ypYdthMUR6">Discord</a> · <a href="CHANGELOG.md">What is new</a></p>
 
