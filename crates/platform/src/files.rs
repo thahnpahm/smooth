@@ -67,10 +67,18 @@ pub fn elsewhere(query: &str, max: usize) -> Vec<Hit> {
 
 /// What programs keep for themselves, and shortcuts to apps, which are found as apps.
 const OF_NO_USE: [&str; 5] = [r"\appdata\", r"\start menu\", r"\node_modules\", r"\.git\", r"\__pycache__\"];
-fn of_use(path: &str) -> bool {
-    let path = path.to_ascii_lowercase();
-    !path.is_empty() && !OF_NO_USE.iter().any(|p| path.contains(p))
+fn of_use(path: &str, folder: bool) -> bool {
+    let low = path.to_ascii_lowercase();
+    !path.is_empty() && !OF_NO_USE.iter().any(|p| low.contains(p)) && !home().is_some_and(|h| of_tools(path, folder, &h))
 }
+/// `.claude`, `.gemini`, `.cargo`: folders in the user's own with a dot in front belong to tools. A file there, such as
+/// `.gitconfig`, is one that people write.
+fn of_tools(path: &str, folder: bool, home: &str) -> bool {
+    let inside = path.get(..home.len()).filter(|p| p.eq_ignore_ascii_case(home)).and_then(|_| path[home.len()..].strip_prefix(r"\."));
+    inside.is_some_and(|p| folder || p.contains('\\'))
+}
+/// How many folders called just what was typed come before everything else. There can be hundreds, such as `src`.
+pub const NAMESAKES: usize = 3;
 
 fn home() -> Option<String> {
     std::env::var("USERPROFILE").ok().filter(|h| !h.is_empty())
@@ -98,7 +106,7 @@ fn find(dir: &str, filter: &str, max: usize) -> Result<Vec<Hit>> {
     Ok(items
         .into_iter()
         .filter_map(|i| Some(Hit { name: i.Name().ok()?.to_string(), path: i.Path().ok()?.to_string(), folder: i.IsOfType(StorageItemTypes::Folder).unwrap_or(false) }))
-        .filter(|h| of_use(&h.path))
+        .filter(|h| of_use(&h.path, h.folder))
         .take(max)
         .collect())
 }
@@ -127,8 +135,17 @@ mod tests {
     #[test]
     fn leaves_out_what_programs_keep_for_themselves() {
         for p in [r"D:\app\node_modules\.bin\tsc.cmd", r"C:\Users\me\AppData\Local\Temp\x.txt", r"C:\repo\.git\HEAD", r"C:\py\__pycache__\a.pyc", ""] {
-            assert!(!super::of_use(p), "{p}");
+            assert!(!super::of_use(p, false), "{p}");
         }
-        assert!([r"C:\Users\me\Desktop\.gitignore", r"C:\Users\me\Documents\node_modules.txt"].iter().all(|p| super::of_use(p)));
+        assert!([r"C:\Users\me\Desktop\.gitignore", r"C:\Users\me\Documents\node_modules.txt"].iter().all(|p| super::of_use(p, false)));
+    }
+    #[test]
+    fn folders_with_a_dot_belong_to_tools_only_at_home() {
+        let tools = |path: &str, folder| super::of_tools(path, folder, r"C:\Users\Łucja");
+        assert!(tools(r"C:\Users\Łucja\.claude", true) && tools(r"c:\users\Łucja\.claude\projects\x", true) && tools(r"C:\Users\Łucja\.gemini\a.md", false));
+        for (path, folder) in [(r"C:\Users\Łucja\.gitconfig", false), (r"C:\Users\Łucja\Desktop\.github", true), (r"C:\Users\Łucja2\.x\y", true), (r"D:\.a\b", true), (r"C:\Users", true), ("", false)]
+        {
+            assert!(!tools(path, folder), "{path}");
+        }
     }
 }

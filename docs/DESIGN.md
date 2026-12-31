@@ -455,6 +455,8 @@ Pages of the settings and tools of Windows are one short table in `shell/search.
 longer list for its own search, but it took 17 seconds to read the first time and is full of things this computer does not have.
 Files come from the index of Windows. If wanted, they come from Everything instead while that program runs: it is asked with a message to its window and
 answers with one (`platform/files/everything.rs`). We never start it, and when it does not answer, the index does.
+Both tell of the latest files only, so Everything is also asked for folders called just what was typed. Up to three of them come right after an app of
+that name. What is in a folder with a dot in front in the user's own, such as `.cargo` or `.claude`, belongs to tools and is left out.
 
 With `search.spotlight` Alt+Space and Win+S open the search without Start (`What::Search`): a bar above the middle of the screen, which is nothing but its
 field until something is typed. What it finds and the results below it are those of Start. Its place leaves room for the most it can show, so the

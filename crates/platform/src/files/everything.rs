@@ -1,5 +1,5 @@
 //! Asks the program Everything, from version 1.4.1 on, for files, the way its makers describe in `everything_ipc.h`.
-use super::{of_use, words, Hit, OF_NO_USE};
+use super::{home, of_use, words, Hit, NAMESAKES, OF_NO_USE};
 use std::cell::Cell;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -52,7 +52,9 @@ pub fn search(query: &str, max: usize) -> Option<Vec<Hit>> {
             RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(receive), hInstance: instance, lpszClassName: class, ..Default::default() });
         });
         let h = CreateWindowExW(Default::default(), class, None, Default::default(), 0, 0, 0, 0, Some(HWND_MESSAGE), None, Some(instance), None).ok()?;
-        let hits = request(server, h, query, max);
+        let ask = |filter: String, max| if filter.is_empty() { Some(vec![]) } else { request(server, h, &filter, max) };
+        // The latest ones may all be something else with that word in its name, so the folder called just that is asked for.
+        let hits = ask(namesake(query), NAMESAKES.min(max)).and_then(|first| Some(joined(first, ask(terms(query), max)?, max)));
         let _ = DestroyWindow(h);
         hits
     }
@@ -66,13 +68,34 @@ fn terms(query: &str) -> String {
     words(query).map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(" ")
 }
 
-fn request(server: HWND, h: HWND, query: &str, max: usize) -> Option<Vec<Hit>> {
-    let mut filter = terms(query);
-    if filter.is_empty() || max == 0 {
+/// Folders whose whole name is what was typed.
+fn namesake(query: &str) -> String {
+    if terms(query).is_empty() {
+        return String::new();
+    }
+    format!("folder:wfn:\"{}\"", words(query).collect::<Vec<_>>().join(" "))
+}
+fn joined(mut first: Vec<Hit>, rest: Vec<Hit>, max: usize) -> Vec<Hit> {
+    for h in rest {
+        if !first.iter().any(|f| f.path == h.path) {
+            first.push(h);
+        }
+    }
+    first.truncate(max);
+    first
+}
+
+fn request(server: HWND, h: HWND, filter: &str, max: usize) -> Option<Vec<Hit>> {
+    if max == 0 {
         return Some(vec![]);
     }
+    let mut filter = filter.to_string();
     for path in OF_NO_USE {
         filter.push_str(&format!(" !\"{path}\""));
+    }
+    if let Some(home) = home() {
+        // What is in there, not the files next to it. See `of_tools`.
+        filter.push_str(&format!(" !\"{home}\\.*\\*\""));
     }
     // QUERY2W uses 32-bit handles even on Win64. Echo the reply window as the query ID.
     let id = h.0 as u32;
@@ -126,11 +149,12 @@ fn parse(data: &[u8], max: usize) -> Option<Vec<Hit>> {
         }
         let Ok(path) = String::from_utf16(&units) else { continue };
         let file = Path::new(&path);
-        if !file.is_absolute() || !of_use(&path) {
+        let folder = dword(item, 0)? & 1 != 0;
+        if !file.is_absolute() || !of_use(&path, folder) {
             continue;
         }
         if let Some(name) = file.file_name() {
-            hits.push(Hit { name: name.to_str()?.into(), path, folder: dword(item, 0)? & 1 != 0 });
+            hits.push(Hit { name: name.to_str()?.into(), path, folder });
         }
     }
     Some(hits)
@@ -144,8 +168,18 @@ mod tests {
     fn path_separators_and_wildcards_cannot_match_a_filename() {
         assert_eq!(terms("report 2026"), r#""report" "2026""#);
         for query in [r"report 2026\", "report/", "report 202?", "report*"] {
-            assert!(terms(query).is_empty(), "{query}");
+            assert!(terms(query).is_empty() && namesake(query).is_empty(), "{query}");
         }
+    }
+
+    #[test]
+    fn the_folder_called_just_that_comes_first_and_once() {
+        assert_eq!(namesake(" old  \"photos\""), r#"folder:wfn:"old photos""#);
+        let hit = |path: &str| Hit { name: path.rsplit('\\').next().unwrap().into(), path: path.into(), folder: true };
+        let [a, b, c] = [r"C:\trips", r"C:\trips.txt", r"C:\old trips"].map(hit);
+        assert_eq!(joined(vec![a.clone()], vec![b.clone(), a.clone(), c.clone()], 8), [a.clone(), b.clone(), c]);
+        assert_eq!(joined(vec![a.clone()], vec![b.clone(), a.clone()], 1), [a]);
+        assert_eq!(joined(vec![], vec![b.clone()], 8), [b]);
     }
 
     #[test]

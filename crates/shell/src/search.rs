@@ -127,14 +127,26 @@ pub fn pins_changed(st: &mut State) {
         h.more = more.unwrap_or(std::mem::take(&mut h.more));
     }
 }
-pub fn file_hit(f: &smooth_platform::files::Hit) -> Hit {
+fn file_hit(f: &smooth_platform::files::Hit) -> Hit {
     let dir = std::path::Path::new(&f.path).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     let mut h = hit(&f.name, &dir, IconRef::File(f.path.clone()), if f.folder { tr("Folder") } else { tr("File") }, Act::Url(f.path.clone()), 60);
     h.more = vec![(g::FOLDER, tr("Show in folder"), Act::Reveal(f.path.clone())), (g::COPY, tr("Copy the path"), Act::Copy(f.path.clone()))];
     h
 }
+/// What was found on the disks for `query`. A folder called just that comes right after an app of that name.
+pub fn file_hits(query: &str, found: &[smooth_platform::files::Hit]) -> Vec<Hit> {
+    let (name, mut left) = (search::plain(query.trim()), smooth_platform::files::NAMESAKES);
+    let one = |f| {
+        let mut h = file_hit(f);
+        if f.folder && left > 0 && search::plain(&f.name) == name {
+            (h.score, left) = (900, left - 1);
+        }
+        h
+    };
+    found.iter().map(one).collect()
+}
 
-/// Everything that can be answered at once. Files arrive later, from `file_hit`.
+/// Everything that can be answered at once. Files arrive later, from `file_hits`.
 pub fn results(st: &State, query: &str) -> Vec<Hit> {
     let q = query.trim();
     if q.is_empty() {
@@ -473,6 +485,24 @@ mod tests {
     #[test]
     fn the_web_is_always_an_option() {
         assert!(results(&state(), "zzzz").iter().any(|h| matches!(&h.act, Act::Url(u) if u.contains("zzzz"))));
+    }
+    #[test]
+    fn a_folder_called_just_that_comes_before_other_files() {
+        let st = state();
+        let found = |name: &str, folder| smooth_platform::files::Hit { name: name.into(), path: format!(r"C:\x\{name}"), folder };
+        let first = |st: &State, q: &str, files: &[smooth_platform::files::Hit]| {
+            let mut v = results(st, q);
+            v.extend(file_hits(q, files));
+            sort(&mut v);
+            v.into_iter().map(|h| h.title).collect::<Vec<_>>()
+        };
+        let files = [found("a.md", false), found("Báo cáo 2026", true), found("BÁO CÁO", false), found("Báo cáo", true)];
+        assert_eq!(first(&st, "bao cao", &files)[0], "Báo cáo", "without its accents, and before the web");
+        assert_eq!(file_hits(" bao cao ", &files).iter().filter(|h| h.score > 60).count(), 1, "neither a file nor half a name");
+        // An app of that name is still what is meant, and many folders do not push the others out.
+        assert!(results(&st, "steam")[0].score > file_hits("steam", &[found("Steam", true)])[0].score);
+        let many: Vec<_> = (0..20).map(|_| found("notep", true)).collect();
+        assert_eq!(first(&st, "notep", &many)[3], "Notepad");
     }
     #[test]
     fn refresh_drops_uninstalled_apps_and_keeps_files() {
