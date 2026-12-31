@@ -592,6 +592,10 @@ late. A task of the Task Scheduler starts at once (`core/logon.rs`). Both say `-
 Task Manager counts for both. The entry only says so when there is a task, and a copy that has just been updated waits 30 seconds before it
 changes anything, because the version before it, which may have to take over again, does not know the option.
 
+So early Windows may not be ready to let a window see what is behind it. Live glass is black then, and stays black for as long as that window
+exists, whatever brush it gets. Nothing tells of it. After signing in, the program therefore compares a point of its islands with one beside them
+every three seconds until it can tell (`App::look_through`), and makes its windows anew if the glass is black, up to six times.
+
 ## Updating
 
 `shell/update.rs` does it, `core/release.rs` reads what GitHub says. Smooth looks for a new version 40 seconds after it starts and every six hours, and tells about each

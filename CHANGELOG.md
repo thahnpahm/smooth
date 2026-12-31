@@ -3,6 +3,12 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.103
+
+### Đã sửa
+
+- Nền của thanh không còn bị đen sau khi đăng nhập. Từ khi mở sớm hơn, Smooth có lúc tạo cửa sổ trước khi Windows sẵn sàng làm trong suốt.
+
 ## 0.7.102
 
 ### Mới

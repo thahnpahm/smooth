@@ -115,6 +115,13 @@ pub fn place_of(st: &State, sh: &Shared, ctx: Ctx, p: &Panel, apps: Option<Rect>
     }
 }
 
+/// Whether `glass` can be `tint` over something like `beside`, or is `tint` over black. `None` if the two look alike.
+fn see_through(glass: impl FnOnce() -> Color, beside: Color, tint: Color) -> Option<bool> {
+    let most = |c: Color| c.r.max(c.g).max(c.b);
+    let (black, more) = (most(tint) * tint.a, most(beside) * (1.0 - tint.a));
+    (more >= 0.03).then(|| most(glass()) > black + more / 3.0)
+}
+
 /// Start can open in the middle of the screen too, and the search is always there. Unlike what is `in_the_middle` they
 /// close with a click elsewhere.
 fn centred(st: &State, w: &What) -> bool {
@@ -417,6 +424,31 @@ impl Overlay {
         let point = |x: f32, y: f32| (self.m.x + (x * self.scale).round() as i32, self.m.y + (y * self.scale).round() as i32);
         let ((x, y), (left, top), (right, bottom)) = (point(at.0, at.1), point(r.x, r.y), point(r.right(), r.bottom()));
         (x, y, RECT { left, top, right, bottom })
+    }
+
+    /// Whether live glass shows what is behind it. `None` while that cannot be told: the bar is not there, or it is dark
+    /// behind all of it.
+    pub fn sees_behind(&self, st: &State) -> Option<bool> {
+        if self.side != Side::Here {
+            return None;
+        }
+        let mut told = None;
+        for (_, s) in &self.bar {
+            // Just inside the side of an island that is away from the edge, where nothing is written, and in front of it.
+            let (r, deep) = (s.rect, self.edge.turn((s.rect.w, s.rect.h)).1 / 2.0);
+            let under = |by: f32| {
+                let (x, y) = self.edge.inward(deep + by);
+                let (x, y, _) = self.on_desktop((r.cx() + x, r.cy() + y), r);
+                crate::pick::under(x, y)
+            };
+            match see_through(|| under(-4.0), under(14.0), st.pal.tint.0) {
+                Some(true) => return Some(true),
+                // What is beside it need not be what is behind it, so one alone does not say much.
+                Some(false) => told = Some(false),
+                None => {}
+            }
+        }
+        told
     }
 
     /// Glass made of a blurred picture of the wallpaper; `None` for live blur or a plain colour.
@@ -1599,6 +1631,21 @@ mod tests {
         // If the preview device is lost (`shown == false`), a refresh schedules recovery immediately.
         assert_eq!(plan_thumbs(&a, false, None, &[], t0 + Duration::from_secs(5), delay), ThumbPlan::Wait(t0 + Duration::from_secs(5) + delay));
         assert_eq!(plan_thumbs(&[], false, Some(t0 + delay), &a, t0, delay), ThumbPlan::Clear);
+    }
+    #[test]
+    fn glass_over_black_is_told_from_glass_over_something() {
+        let c = |r: u32, g: u32, b: u32| smooth_core::color::rgb(r << 16 | g << 8 | b);
+        let dark = c(16, 18, 22).alpha(0.32);
+        // As it was on a screen: with a dark window behind the bar.
+        assert_eq!(see_through(|| c(5, 6, 7), c(25, 25, 25), dark), Some(false));
+        assert_eq!(see_through(|| c(21, 22, 23), c(25, 25, 25), dark), Some(true));
+        assert_eq!(see_through(|| c(5, 6, 7), c(200, 140, 90), dark), Some(false));
+        // Black behind it, or glass that is hardly any: nobody can tell, or see a difference.
+        assert_eq!(see_through(|| c(5, 6, 7), c(4, 4, 4), dark), None);
+        assert_eq!(see_through(|| c(16, 18, 22), c(90, 90, 90), dark.alpha(0.98)), None);
+        let light = c(250, 250, 252).alpha(0.6);
+        assert_eq!(see_through(|| c(151, 151, 152), c(120, 130, 160), light), Some(false));
+        assert_eq!(see_through(|| c(200, 204, 215), c(120, 130, 160), light), Some(true));
     }
     #[test]
     fn floating_panels_leave_their_islands_in_place() {

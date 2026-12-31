@@ -130,6 +130,8 @@ pub enum Tick {
     Clean,
     Save,
     Restyle,
+    /// Look whether the glass shows what is behind it.
+    Blind,
     /// The sliders for the place and the size of the bar are at rest.
     Settled,
     Display,
@@ -256,6 +258,8 @@ pub struct Run {
     pub hands_off: bool,
     /// Only on these screens: the first is bit 0. None of them means whatever the settings say.
     pub screens: u32,
+    /// Windows started it while somebody was signing in.
+    pub logon: bool,
 }
 
 pub struct App {
@@ -367,6 +371,8 @@ pub struct App {
     failed: u32,
     /// How often in a row not everything could be painted.
     unpainted: u32,
+    /// How often the glass was looked at after signing in, and how often the windows were made anew for it.
+    blind: (u32, u32),
     /// What the pill of an upright bar has said last, see `State::pill_news`.
     told: Option<String>,
     pub tray_click: Option<(usize, Instant)>,
@@ -542,6 +548,7 @@ impl App {
             said: (String::new(), Instant::now()),
             failed: 0,
             unpainted: 0,
+            blind: (0, 0),
             told: None,
             tray_click: None,
             tray_hover: Default::default(),
@@ -599,6 +606,9 @@ impl App {
         let now = Instant::now();
         for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
             a.at(t, now);
+        }
+        if run.logon {
+            a.after(Tick::Blind, 1500);
         }
         a.look_at_keyboard();
         a.look_for_drives();
@@ -1132,6 +1142,7 @@ impl App {
             Tick::Save => self.save(),
             Tick::Reread => self.reread(),
             Tick::Restyle => self.restyle(),
+            Tick::Blind => self.look_through(),
             // Everything is built anew for another size, which would pull a slider from under the pointer.
             Tick::Settled if matches!(self.grab, crate::input::Grab::Slide(..)) => self.after(Tick::Settled, 300),
             Tick::Settled => {
@@ -2033,6 +2044,29 @@ impl App {
             let _ = s.restyle(&self.st, self.motion, solid, wall);
         }
         self.dirty = topic::ALL;
+    }
+    /// A window that is made while Windows is still signing somebody in may show black where it should show what is behind
+    /// it, for as long as it exists. Nothing tells of that, so the screen has to. Only a new window helps.
+    fn look_through(&mut self) {
+        const LOOKS: u32 = 100;
+        const TIMES: u32 = 6;
+        self.blind.0 += 1;
+        if self.solid() || self.wallpaper_glass() || self.blind.0 > LOOKS {
+            return;
+        }
+        let seen: Vec<bool> = self.screens.iter().filter_map(|s| s.sees_behind(&self.st)).collect();
+        // Not away from under somebody who has opened something.
+        let free = self.shown.panel.is_none() && self.shown.menu.is_none() && matches!(self.grab, crate::input::Grab::None);
+        if seen.contains(&false) && free {
+            if self.blind.1 == TIMES {
+                return;
+            }
+            self.blind.1 += 1;
+            self.start_over();
+        } else if !seen.is_empty() && !seen.contains(&false) {
+            return;
+        }
+        self.after(Tick::Blind, 3000);
     }
     pub fn wallpaper(&self) {
         let glass = self.wallpaper_glass();

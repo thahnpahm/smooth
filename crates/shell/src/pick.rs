@@ -48,7 +48,8 @@ const LOOKING: u8 = 1;
 const TAKEN: u8 = 2;
 const DROPPED: u8 = 3;
 
-fn under(x: i32, y: i32) -> Color {
+/// The colour of the screen there. It can take a whole frame to tell.
+pub fn under(x: i32, y: i32) -> Color {
     unsafe {
         let dc = GetDC(None);
         let c = GetPixel(dc, x, y).0;
