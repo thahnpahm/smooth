@@ -14,6 +14,7 @@ App Windows 11 viết bằng Rust, thay thanh taskbar, Start, Alt+Tab và quick 
 | `crates/compose/`, `motion/`, `shapes/` | Vẽ kính, lò xo chuyển động, màu sắc |
 | `crates/shell/` | Chương trình chính. `state.rs` trạng thái, `app.rs` vòng lặp, `input.rs` chuột phím, `acts.rs` thực hiện lệnh |
 | `crates/shell/src/views/` | Giao diện từng phần: `bar`, `home`, `start`, `quick`, `clips`, `switcher`, `settings`, `widgets` |
+| `cai-dat.ps1` | Thay app đang cài bằng bản tự build, hoặc quay về bản gốc |
 | `film/` | Phim quảng cáo của repo gốc, không liên quan app |
 
 Dòng `//!` đầu mỗi file nói file đó làm gì.
@@ -39,6 +40,17 @@ $env:SMOOTH_HOME = "$env:TEMP\smooth-thu"; target\fast\smooth.exe --try
 ```
 
 **Chụp giao diện không cần mở app:** `target\fast\smooth.exe --render home out.png vi` (thêm `light` cho nền sáng). Danh sách phần xem được: cuối `docs/DESIGN.md`.
+
+**Cài bản tự build** (chỉ khi người dùng đồng ý): build `--release` với `CARGO_TARGET_DIR=~/.cache/smooth-target`, rồi chạy script bằng Terminal của người dùng (`run_in_terminal`), không chạy bằng Bash hay PowerShell của Claude. Lần đầu script giữ bản gốc ở `%LOCALAPPDATA%\Programs\Smooth\smooth-goc.exe`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File cai-dat.ps1
+powershell -ExecutionPolicy Bypass -File cai-dat.ps1 -KhoiPhuc
+```
+
+## Đã sửa so với bản gốc
+
+- **Thanh tìm kiếm riêng** (`search.spotlight`, mặc định tắt): <kbd>Alt</kbd>+<kbd>Space</kbd> hoặc <kbd>Win</kbd>+<kbd>S</kbd> mở một thanh giữa màn hình thay vì Start. `What::Search`, vẽ ở `views/start.rs`, phím ở `platform/src/keys.rs`, giải thích ở mục "Search" của `docs/DESIGN.md`.
 
 ## Quy tắc
 
