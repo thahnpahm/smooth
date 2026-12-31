@@ -41,11 +41,11 @@ $env:SMOOTH_HOME = "$env:TEMP\smooth-thu"; target\fast\smooth.exe --try
 
 **Chụp giao diện không cần mở app:** `target\fast\smooth.exe --render home out.png vi` (thêm `light` cho nền sáng). Danh sách phần xem được: cuối `docs/DESIGN.md`.
 
-**Cài bản tự build** (chỉ khi người dùng đồng ý): build `--release` với `CARGO_TARGET_DIR=~/.cache/smooth-target`, rồi chạy script bằng Terminal của người dùng (`run_in_terminal`), không chạy bằng Bash hay PowerShell của Claude. Lần đầu script giữ bản gốc ở `%LOCALAPPDATA%\Programs\Smooth\smooth-goc.exe`.
+**Cài bản tự build** (chỉ khi người dùng đồng ý): build `--release` với `CARGO_TARGET_DIR=~/.cache/smooth-target`, rồi chạy script bằng Terminal của người dùng (`run_in_terminal`), không chạy bằng Bash hay PowerShell của Claude. Bình thường không cần: phát hành rồi người dùng bấm "Update now" trong app.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File cai-dat.ps1
-powershell -ExecutionPolicy Bypass -File cai-dat.ps1 -KhoiPhuc
+powershell -ExecutionPolicy Bypass -File cai-dat.ps1 -KhoiPhuc -Moi <smooth.exe tải từ repo gốc>
 ```
 
 ## Đã sửa so với bản gốc

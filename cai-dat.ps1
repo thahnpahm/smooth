@@ -1,12 +1,11 @@
-﻿# Thay app Smooth đang cài bằng bản tự build. -KhoiPhuc: quay về bản gốc.
+﻿# Thay app Smooth đang cài bằng bản tự build. -KhoiPhuc: quay về bản gốc, -Moi là smooth.exe tải từ repo gốc.
 # Chạy trong Terminal của người dùng: app mở từ tiến trình của Claude sẽ nằm trong vùng riêng của ứng dụng đó.
 param([string]$Moi = "$env:USERPROFILE\.cache\smooth-target\release\smooth.exe", [switch]$KhoiPhuc)
 $ErrorActionPreference = 'Stop'
 $cai = "$env:LOCALAPPDATA\Programs\Smooth\smooth.exe"
-$goc = "$env:LOCALAPPDATA\Programs\Smooth\smooth-goc.exe"
 function Get-Hash($f) { (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash }
 
-if ($KhoiPhuc) { $Moi = $goc }
+if ($KhoiPhuc -and -not $PSBoundParameters.ContainsKey('Moi')) { throw 'Tải smooth.exe từ github.com/fursonek/smooth/releases rồi đưa đường dẫn vào -Moi.' }
 foreach ($f in $Moi, $cai) { if (-not (Test-Path -LiteralPath $f)) { throw "Không thấy $f" } }
 
 # File hỏng hoặc bị chặn thì dừng ở đây, app đang dùng chưa bị đụng tới.
@@ -14,9 +13,6 @@ $ra = [IO.Path]::GetTempFileName()
 $p = Start-Process $Moi '--version' -Wait -PassThru -RedirectStandardOutput $ra
 $ban = "$(Get-Content -LiteralPath $ra)"; Remove-Item -LiteralPath $ra
 if ($p.ExitCode -ne 0 -or $ban -notmatch '^Smooth \d') { throw "Bản mới không chạy được: '$ban'" }
-
-# Chỉ giữ lần đầu, để những lần cài sau không đè bản tự build lên bản gốc.
-if (-not (Test-Path -LiteralPath $goc)) { Copy-Item -LiteralPath $cai $goc }
 
 Start-Process $cai '--quit' -Wait
 $dem = 0
