@@ -27,9 +27,12 @@ const REMOVE: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Smoot
 fn exe() -> PathBuf {
     std::env::current_exe().unwrap_or_default()
 }
-/// What the `Run` entry says.
-fn command_line(exe: &Path) -> String {
-    format!("\"{}\" --logon", exe.display())
+/// What the task says, and the `Run` entry of a copy that has one.
+const LOGON: &str = "--logon";
+/// Start `exe` with Windows. Without a task the entry stays what it always was, and a later start tries again.
+fn enter(exe: &Path) -> Done {
+    let more = if make_task(exe) { format!(" {LOGON}") } else { String::new() };
+    util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"{more}", exe.display()))
 }
 fn user() -> String {
     let var = |k| std::env::var(k).unwrap_or_default();
@@ -45,15 +48,14 @@ fn task_name() -> String {
     format!("{APP} at logon ({})", std::env::var("USERNAME").unwrap_or_default())
 }
 /// Make the logon task start `exe`. Without it the `Run` entry still does, only later.
-fn make_task(exe: &Path) {
+fn make_task(exe: &Path) -> bool {
     let file = std::env::temp_dir().join(format!("smooth-logon-{}.xml", std::process::id()));
     let xml = smooth_core::logon::task_xml(&user(), &exe.to_string_lossy());
     // The Task Scheduler reads UTF-16.
     let bytes: Vec<u8> = std::iter::once(0xfeff).chain(xml.encode_utf16()).flat_map(u16::to_le_bytes).collect();
-    if std::fs::write(&file, bytes).is_ok() {
-        schtasks(&["/create", "/f", "/tn", &task_name(), "/xml", &file.to_string_lossy()]);
-        let _ = std::fs::remove_file(&file);
-    }
+    let made = std::fs::write(&file, bytes).is_ok() && schtasks(&["/create", "/f", "/tn", &task_name(), "/xml", &file.to_string_lossy()]);
+    let _ = std::fs::remove_file(&file);
+    made
 }
 fn delete_task() {
     schtasks(&["/delete", "/f", "/tn", &task_name()]);
@@ -74,21 +76,30 @@ pub fn autostart() -> bool {
 /// The copy that was to start with Windows is gone or lies elsewhere now: then it is this one. Another copy that is
 /// still there was chosen, and stays. An entry of this copy from before gets its logon task.
 pub fn mend_autostart() {
-    let Some(entry) = util::reg_text(HKEY_CURRENT_USER, RUN, APP) else { return };
-    let here = exe();
-    let ours = entry.to_lowercase().contains(&here.to_string_lossy().to_lowercase());
-    if ours || !starts(&entry) {
-        let _ = util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &command_line(&here));
-        // Not worth waiting for.
-        std::thread::spawn(move || make_task(&here));
+    let (read, here) = (|| util::reg_text(HKEY_CURRENT_USER, RUN, APP), exe());
+    let Some(entry) = read().filter(|e| outdated(e, &here, |p| Path::new(p).is_file())) else { return };
+    util::thread("logon", move || {
+        // After an update the version before this one may have to take over again, and it does not know the option.
+        std::thread::sleep(Duration::from_secs(30));
+        // It may have been switched off in the meantime.
+        if read().is_some_and(|e| e == entry) {
+            let _ = enter(&here);
+        }
+    });
+}
+/// Whether the entry is of this copy and from before there was a task, or of one that is gone.
+fn outdated(entry: &str, here: &Path, there: impl Fn(&str) -> bool) -> bool {
+    let (program, more) = smooth_core::removal::split(entry, &there);
+    if program.eq_ignore_ascii_case(&here.to_string_lossy()) {
+        more != LOGON
+    } else {
+        !there(&program)
     }
 }
 pub fn set_autostart(on: bool) -> Done {
     util::reg_delete(HKEY_CURRENT_USER, APPROVED, APP);
     if on {
-        util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &command_line(&exe()))?;
-        make_task(&exe());
-        Ok(())
+        enter(&exe())
     } else {
         util::reg_delete(HKEY_CURRENT_USER, RUN, APP);
         delete_task();
@@ -155,8 +166,7 @@ pub fn install() -> Done {
     if from != to {
         // From now on Windows starts the installed copy, not the downloaded one.
         if util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some() {
-            util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &command_line(&to))?;
-            make_task(&to);
+            enter(&to)?;
         }
         let spawn = |flags: u32| Command::new(&to).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(flags).spawn();
         let base = CREATE_NEW_PROCESS_GROUP.0 | DETACHED_PROCESS.0;
@@ -368,8 +378,18 @@ pub fn claude_line() {
 
 #[cfg(test)]
 mod tests {
-    use super::{copy, starts};
+    use super::{copy, outdated, starts, LOGON};
     use std::path::Path;
+    #[test]
+    fn an_entry_is_written_anew_only_when_it_has_to_be() {
+        let (here, other) = (r"C:\Programs\Smooth\smooth.exe", r"D:\smooth.exe");
+        let old = |entry: &str, there: &[&str]| outdated(entry, Path::new(here), |p| there.contains(&p));
+        assert!(old(&format!("\"{here}\""), &[here]), "from before there was a task");
+        assert!(old(here, &[here]) && old(&format!("\"{}\"", here.to_lowercase()), &[here]));
+        assert!(!old(&format!("\"{here}\" {LOGON}"), &[here]), "every start would make the task again");
+        assert!(!old(&format!("\"{other}\""), &[here, other]), "somebody chose that copy");
+        assert!(old(&format!("\"{other}\" {LOGON}"), &[here]), "it is gone");
+    }
 
     #[test]
     fn notices_that_the_copy_to_start_is_gone() {

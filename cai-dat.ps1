@@ -24,6 +24,12 @@ while (Get-Process smooth -ErrorAction SilentlyContinue | Where-Object Path -eq 
     if (++$dem -gt 60) { throw 'Smooth chưa tắt hẳn, chưa thay gì.' }
     Start-Sleep -Milliseconds 250
 }
+if ($KhoiPhuc) {
+    # Bản gốc không hiểu "--logon", để nguyên thì lần đăng nhập sau nó không mở.
+    Unregister-ScheduledTask -TaskName "Smooth at logon ($env:USERNAME)" -Confirm:$false -ErrorAction SilentlyContinue
+    $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    if ((Get-ItemProperty $run).Smooth) { Set-ItemProperty $run Smooth "`"$cai`"" }
+}
 $cu = [IO.File]::ReadAllBytes($cai)
 try {
     Copy-Item -LiteralPath $Moi $cai -Force

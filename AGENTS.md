@@ -52,6 +52,7 @@ powershell -ExecutionPolicy Bypass -File cai-dat.ps1 -KhoiPhuc
 
 - **Thanh tìm kiếm riêng** (`search.spotlight`, mặc định tắt): <kbd>Alt</kbd>+<kbd>Space</kbd> hoặc <kbd>Win</kbd>+<kbd>S</kbd> mở một thanh giữa màn hình thay vì Start. `What::Search`, vẽ ở `views/start.rs`, phím ở `platform/src/keys.rs`, giải thích ở mục "Search" của `docs/DESIGN.md`.
 - **Xếp kết quả tập tin:** thư mục trùng đúng tên đứng đầu (tối đa 3), ẩn những gì nằm trong thư mục có dấu chấm ở `~` như `.claude`, `.gemini`. `platform/src/files.rs`, `files/everything.rs`, `file_hits` ở `shell/src/search.rs`.
+- **Khởi động nhanh khi đăng nhập:** tác vụ "Smooth at logon (<tên>)" thay cho hàng đợi `Run`, lấy từ PR 1731 của repo gốc và sửa thêm. `core/src/logon.rs`, `shell/src/install.rs`, giải thích ở mục "Starting with Windows" của `docs/DESIGN.md`. Bản trước 0.7.102 không hiểu `--logon`: quay về bản cũ thì dùng `cai-dat.ps1 -KhoiPhuc`.
 
 ## Quy tắc
 

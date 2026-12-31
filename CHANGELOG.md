@@ -3,6 +3,12 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.102
+
+### Mới
+
+- Thanh taskbar hiện ngay khi đăng nhập, không phải xếp hàng sau các chương trình khởi động khác. Smooth tự chuyển sang cách này nửa phút sau khi cập nhật, nếu bạn đang bật khởi động cùng Windows. Phần này do Abdullah Saeed viết.
+
 ## 0.7.101
 
 Bản riêng đầu tiên, dựa trên Smooth 0.7.1. Từ bản này, Smooth nhận cập nhật từ github.com/thahnpahm/smooth.

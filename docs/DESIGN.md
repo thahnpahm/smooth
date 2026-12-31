@@ -585,6 +585,13 @@ Packages are removed by Windows directly, games by Steam, and the rest by their 
 names what the entry says: “Git”, not the “Git Bash” that was clicked. As uninstallers copy themselves elsewhere and end at once, the end of the
 process means nothing. An app counts as gone when its entry is, and only then do its pins go.
 
+## Starting with Windows
+
+Windows waits after signing in, and then works through the entries under `Run` one after another, so a shell started that way comes half a minute
+late. A task of the Task Scheduler starts at once (`core/logon.rs`). Both say `--logon`: whoever comes second leaves without a word, and the switch in
+Task Manager counts for both. The entry only says so when there is a task, and a copy that has just been updated waits 30 seconds before it
+changes anything, because the version before it, which may have to take over again, does not know the option.
+
 ## Updating
 
 `shell/update.rs` does it, `core/release.rs` reads what GitHub says. Smooth looks for a new version 40 seconds after it starts and every six hours, and tells about each
