@@ -1170,7 +1170,7 @@ impl State {
     pub fn pins(&self) -> &[String] {
         self.cfg.bar.pins.as_deref().unwrap_or(&self.taskbar_pins)
     }
-    /// Where Win+S searches.
+    /// Where Alt+Space and Win+S search.
     pub fn search_panel(&self) -> What {
         if self.cfg.search.spotlight {
             What::Search

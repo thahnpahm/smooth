@@ -1052,7 +1052,7 @@ fn search(l: &mut List) {
         l.toggle("Everything", tr("While that program is running, it finds the files, on all disks"), cfg.search.everything, |c| c.search.everything ^= true);
     }
     if cfg.general.win_key && cfg.general.search_key {
-        l.toggle(tr("A search bar of its own"), tr("Win+S opens it in the middle of the screen, without Start"), cfg.search.spotlight, |c| c.search.spotlight ^= true);
+        l.toggle(tr("A search bar of its own"), tr("Alt+Space or Win+S opens it in the middle of the screen, without Start"), cfg.search.spotlight, |c| c.search.spotlight ^= true);
     }
     l.section(tr("Start"));
     let look = |to: StartButton| Act::Set(Rc::new(move |c: &mut Config| c.bar.start_button = to));
@@ -1181,10 +1181,14 @@ fn keys(l: &mut List) {
         ("Win + B", tr("Apps in the background")),
         ("Win + V", tr("What you copied")),
         ("Win + Ctrl + V", tr("Sound")),
+        ("Alt + Space", tr("Search")),
         ("Alt + Tab", tr("Switch windows")),
         ("Ctrl + ↵", tr("Open a result as administrator")),
         ("Esc", tr("Close")),
-    ] {
+    ]
+    .into_iter()
+    .filter(|(k, _)| *k != "Alt + Space" || cfg.search.spotlight)
+    {
         if let Some(q) = l.row(t, "", 190.0) {
             let w = l.ui.p.measure(k, 12.5, 600) + 20.0;
             let r = rect(q.right() - w, q.cy() - 13.0, w, 26.0);

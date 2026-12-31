@@ -456,7 +456,7 @@ longer list for its own search, but it took 17 seconds to read the first time an
 Files come from the index of Windows. If wanted, they come from Everything instead while that program runs: it is asked with a message to its window and
 answers with one (`platform/files/everything.rs`). We never start it, and when it does not answer, the index does.
 
-With `search.spotlight` Win+S opens the search without Start (`What::Search`): a bar above the middle of the screen, which is nothing but its
+With `search.spotlight` Alt+Space and Win+S open the search without Start (`What::Search`): a bar above the middle of the screen, which is nothing but its
 field until something is typed. What it finds and the results below it are those of Start. Its place leaves room for the most it can show, so the
 field never moves. It closes with a click elsewhere, as Start does, but has nothing to do with the bar: a hidden one stays hidden.
 

@@ -2257,6 +2257,7 @@ impl App {
         let clips = g.clips_key && self.st.cfg.feeds.clipboard;
         keys::CLIPS.store(on && clips, Relaxed);
         keys::SEARCH.store(g.search_key, Relaxed);
+        keys::ALT_SPACE.store(on && g.win_key && g.search_key && self.st.cfg.search.spotlight, Relaxed);
         keys::NOTES.store(on && self.st.cfg.home.notifications, Relaxed);
         let locks = self.st.cfg.pill.changes;
         keys::LOCKS.store(on && locks, Relaxed);
@@ -3529,7 +3530,7 @@ impl App {
         if g(&was) != g(&now) {
             self.take_over();
             self.look_around();
-        } else if was.pill.changes != now.pill.changes {
+        } else if was.pill.changes != now.pill.changes || was.search.spotlight != now.search.spotlight {
             self.take_keys();
         }
         if !now.alerts.shots || !now.feeds.clipboard {

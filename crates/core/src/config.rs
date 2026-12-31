@@ -978,7 +978,7 @@ pub struct SearchCfg {
     pub files: bool,
     /// Ask the program Everything for them while it is running.
     pub everything: bool,
-    /// Win+S opens a bar with nothing but the search, not Start.
+    /// Alt+Space and Win+S open a bar with nothing but the search, not Start.
     pub spotlight: bool,
     /// The Windows key and the button open the Start menu of Windows.
     pub windows_start: bool,
