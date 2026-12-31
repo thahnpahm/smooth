@@ -103,6 +103,7 @@ pub fn place_of(st: &State, sh: &Shared, ctx: Ctx, p: &Panel, apps: Option<Rect>
             layout::above(st, ctx, edge.place(screen, middle), s, 10.0)
         }
         w if in_the_middle(w) => layout::middle(ctx, s),
+        What::Search => views::start::bar_place(ctx, s),
         w if centred(st, w) => views::start::middle(st, ctx, s),
         What::StartFolder(_) => p.from.center(s.0, s.1),
         What::Note => p.from,
@@ -114,9 +115,10 @@ pub fn place_of(st: &State, sh: &Shared, ctx: Ctx, p: &Panel, apps: Option<Rect>
     }
 }
 
-/// Start can open in the middle of the screen too.
+/// Start can open in the middle of the screen too, and the search is always there. Unlike what is `in_the_middle` they
+/// close with a click elsewhere.
 fn centred(st: &State, w: &What) -> bool {
-    *w == What::Start && st.cfg.search.start_at == StartAt::Middle
+    *w == What::Search || *w == What::Start && st.cfg.search.start_at == StartAt::Middle
 }
 pub fn in_the_middle(w: &What) -> bool {
     matches!(w, What::Settings(_) | What::Welcome(_) | What::Switcher)

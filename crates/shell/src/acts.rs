@@ -908,7 +908,7 @@ impl App {
     fn timer(&mut self, t: Timer) {
         self.st.timer = Some(t);
         self.timer_changed();
-        if self.panel() == Some(&What::Start) {
+        if matches!(self.panel(), Some(What::Start | What::Search)) {
             self.close(true);
         }
     }

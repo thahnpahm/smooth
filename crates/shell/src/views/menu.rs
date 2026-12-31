@@ -240,7 +240,7 @@ fn items(st: &State, ctx: Ctx, m: &Menu) -> Vec<Option<Item>> {
                 i(g::SPEED, tr("Task Manager"), Act::Url(util::system("taskmgr.exe"))),
                 i(g::SETTINGS, tr("Windows settings"), Act::Url("ms-settings:".into())),
                 i(g::FOLDER, tr("File Explorer"), Act::Url(util::files())),
-                i(g::SEARCH, tr("Search"), Act::Open(What::Start)),
+                i(g::SEARCH, tr("Search"), Act::Open(st.search_panel())),
                 i(g::WINDOW, tr("Run"), Act::RunDialog),
                 None,
                 i(g::POWER, tr("Shut down or sign out"), Act::Open(What::Menu(Menu::Power))),

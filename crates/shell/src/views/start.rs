@@ -27,6 +27,14 @@ const FILE: f32 = 48.0;
 const LETTER: f32 = 30.0;
 const APP: f32 = 42.0;
 const AZ: &str = "A–Z";
+/// The search bar on its own: how wide it is, its field, and what is around that.
+const BAR: f32 = 720.0;
+const BAR_FIELD: f32 = 48.0;
+const BAR_PAD: f32 = 8.0;
+/// The line under the field, with its room.
+const BAR_LINE: f32 = 9.0;
+/// Below the results: the keys.
+const KEYS: f32 = 12.0 + 20.0;
 
 /// How many apps are next to each other, how many rows of pins there are before one has to scroll, and how many of all apps.
 fn shape(st: &State) -> (usize, usize, f32) {
@@ -112,12 +120,26 @@ fn shown_height(st: &State) -> f32 {
 
 pub fn size(st: &State, ctx: Ctx) -> (f32, f32) {
     if searching(st) {
-        let list = (st.results.len().min(ROWS) as f32 * ROW).max(CARD + 3.0 * LINE);
-        // Enough for any of them, so that it stays as it is while going through the list.
-        let list = st.results.iter().take(ROWS).map(|h| CARD + h.more.len() as f32 * LINE).fold(list, f32::max);
-        return (800.0f32.min(ctx.w - 24.0), PAD + 48.0 + 12.0 + list + 12.0 + 20.0 + PAD);
+        return (800.0f32.min(ctx.w - 24.0), PAD + 48.0 + 12.0 + results_height(st) + KEYS + PAD);
     }
     rest(st, ctx)
+}
+fn results_height(st: &State) -> f32 {
+    let list = (st.results.len().min(ROWS) as f32 * ROW).max(CARD + 3.0 * LINE);
+    // Enough for any of them, so that it stays as it is while going through the list.
+    st.results.iter().take(ROWS).map(|h| CARD + h.more.len() as f32 * LINE).fold(list, f32::max)
+}
+/// The search bar on its own is only its field until something is typed.
+pub fn bar_size(st: &State, ctx: Ctx) -> (f32, f32) {
+    let below = if searching(st) { BAR_LINE + results_height(st) + KEYS + PAD - BAR_PAD } else { 0.0 };
+    (BAR.min(ctx.w - 24.0), 2.0 * BAR_PAD + BAR_FIELD + below)
+}
+/// Above the middle of the screen, where there is room for the most it can show. So the field stays where it is while the
+/// results come and go below it.
+pub fn bar_place(ctx: Ctx, s: (f32, f32)) -> Rect {
+    let most = 2.0 * BAR_PAD + BAR_FIELD + BAR_LINE + CARD + 6.0 * LINE + KEYS + PAD;
+    let y = (ctx.h * 0.28).min(ctx.h - most.max(s.1) - 12.0).max(12.0).round();
+    rect(crate::layout::middle(ctx, s).x, y, s.0, s.1)
 }
 /// While nothing is looked for.
 fn rest(st: &State, ctx: Ctx) -> (f32, f32) {
@@ -170,6 +192,26 @@ pub fn draw(ui: &mut Ui) {
     for (gl, l, act) in buttons {
         let b = foot.cut_right(40.0);
         ui.icon_button(b.center(36.0, 36.0), gl, l, act).tip = Some(l.into());
+    }
+}
+/// The search on its own. The glass is the field, so that has no plate.
+pub fn draw_bar(ui: &mut Ui) {
+    let mut a = ui.p.area().inset(PAD, BAR_PAD);
+    let mut field = a.cut_top(BAR_FIELD);
+    let hint = tr("Search apps, files and the web");
+    let s = ui.spot(field, hint, 14.0, Act::Field(Field::Search));
+    s.role = Role::Field;
+    s.glow = None;
+    field.cut_left(4.0);
+    ui.p.icon(g::SEARCH, field.cut_left(24.0), 19.0, ui.c.dim);
+    field.cut_left(12.0);
+    field.cut_right(8.0);
+    ui.edit(field, Field::Search, hint, 20.0);
+    if searching(ui.st) {
+        let line = a.cut_top(BAR_LINE);
+        ui.p.fill(rect(line.x, line.y, line.w, 1.0), 0.0, ui.c.track);
+        a.cut_bottom(PAD - BAR_PAD);
+        results(ui, a);
     }
 }
 fn recent(st: &State) -> usize {
@@ -523,6 +565,29 @@ mod tests {
                 assert!(search.bottom() <= h && search.y <= start.y, "{search:?} on {w}x{h}");
                 assert!(h < 600.0 || search.y == start.y);
             }
+        }
+    }
+    #[test]
+    fn the_search_bar_is_its_field_and_grows_downwards_only() {
+        let mut st = state(Config::default());
+        for (w, h) in [(2560.0, 1440.0), (1920.0, 1080.0), (1366.0, 768.0), (960.0, 640.0), (700.0, 500.0)] {
+            let ctx = Ctx { apps: 0, monitor: 0, w, h };
+            let at = |st: &State| bar_place(ctx, bar_size(st, ctx));
+            st.drafts.clear();
+            let bare = at(&st);
+            assert_eq!(bare.h, 64.0, "nothing but the field");
+            st.drafts.insert(Field::Search, smooth_core::edit::TextBox::new("a"));
+            let mut tallest = 0.0f32;
+            for (hits, more) in [(0, 0), (1, 6), (3, 2), (20, 6)] {
+                let hit =
+                    || Hit { title: "a".into(), sub: String::new(), icon: IconRef::Glyph(g::APPS), act: Act::None, kind: "", more: (0..more).map(|_| (g::APPS, "", Act::None)).collect(), score: 0 };
+                st.results = (0..hits).map(|_| hit()).collect();
+                let r = at(&st);
+                assert_eq!((r.x, r.y, r.w), (bare.x, bare.y, bare.w), "{hits} results on {w}x{h}");
+                assert!(r.h > bare.h && r.x >= 0.0 && r.right() <= w, "{r:?}");
+                tallest = tallest.max(r.bottom());
+            }
+            assert!(h < 600.0 || tallest <= h, "{tallest} on {w}x{h}");
         }
     }
     #[test]

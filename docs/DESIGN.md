@@ -456,6 +456,10 @@ longer list for its own search, but it took 17 seconds to read the first time an
 Files come from the index of Windows. If wanted, they come from Everything instead while that program runs: it is asked with a message to its window and
 answers with one (`platform/files/everything.rs`). We never start it, and when it does not answer, the index does.
 
+With `search.spotlight` Win+S opens the search without Start (`What::Search`): a bar above the middle of the screen, which is nothing but its
+field until something is typed. What it finds and the results below it are those of Start. Its place leaves room for the most it can show, so the
+field never moves. It closes with a click elsewhere, as Start does, but has nothing to do with the bar: a hidden one stays hidden.
+
 Shortcuts on the desktop count as apps when they start a program and the Start menu does not have it. The names of files that programs keep for
 themselves, such as `node_modules`, are left out.
 
@@ -622,7 +626,7 @@ Every file is written next to the old one and then swapped in, so a power cut le
 
 - `smooth --try` starts beside the taskbar and takes no keys.
 - `smooth --render <view> out.png [light] [pl|ru] [scale=1.5] [scroll=300] [set=status.seconds=true] [wall=picture.jpg]` paints one view with made-up data and no window: `bar`, `home`,
-  `month`, `calendar`, `notes`, `notes-many`, `note`, `start`, `start-insert`, `start-new-folder`, `start-folders`, `start-folder`, `start-rename`, `search`, `clips`, `clips-pictures`, `clips-large`, `shot`, `quick`, `wifi`, `sound`, `weather`, `switcher`, `settings-look`, `widget-ai`, `pill-timer`, `pill-weather`, `pill-music-lyrics`, `lyrics`, `bar-quiet`, `update`, `updating`…
+  `month`, `calendar`, `notes`, `notes-many`, `note`, `start`, `start-insert`, `start-new-folder`, `start-folders`, `start-folder`, `start-rename`, `search`, `spotlight`, `spotlight-results`, `clips`, `clips-pictures`, `clips-large`, `shot`, `quick`, `wifi`, `sound`, `weather`, `switcher`, `settings-look`, `widget-ai`, `pill-timer`, `pill-weather`, `pill-music-lyrics`, `lyrics`, `bar-quiet`, `update`, `updating`…
 - `smooth --render layers <folder> <view>…` takes views apart: the content without the glass, icons on their own, and `layers.json` with where it all goes.
   Views can have a value there, such as `pill-volume:0.4` or `search:timer 10`. Pictures and the film are put together from these.
 - `SMOOTH_HOME` is the data folder. Two copies with different folders can run at once.

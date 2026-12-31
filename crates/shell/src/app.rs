@@ -2315,7 +2315,7 @@ impl App {
         self.later(Tick::Apps, ms);
     }
     fn refresh_search(&mut self) {
-        if self.panel() != Some(&What::Start) {
+        if !matches!(self.panel(), Some(What::Start | What::Search)) {
             return;
         }
         let q = self.st.draft(Field::Search).to_string();
@@ -2557,7 +2557,8 @@ impl App {
             // As the taskbar of Windows does, until somebody has looked.
             let called = away && !full && self.st.cfg.bar.on_alert && self.st.alerts(id) && !self.quiet();
             let s = &self.screens[n];
-            let panel = self.shown.panel.as_ref().filter(|p| p.monitor == id).map(|p| in_the_middle(&p.what));
+            // The search has nothing to do with the bar, so a hidden one stays where it is.
+            let panel = self.shown.panel.as_ref().filter(|p| p.monitor == id).map(|p| in_the_middle(&p.what) || p.what == What::Search);
             let cargo = self.shown.cargo.as_ref().is_some_and(|c| s.concerns(c)) || self.taking.as_ref().is_some_and(|t| s.touches(t.size, t.at));
             let menu = self.shown.menu.as_ref().is_some_and(|p| p.monitor == id);
             // A screenshot preview can float above the pill while the other islands stay hidden.
@@ -2778,15 +2779,12 @@ impl App {
             tray::ask_again();
         }
         match w {
+            What::Search => self.prepare_search(),
             What::Start => {
                 self.st.start_folder = None;
-                self.st.drafts.insert(Field::Search, TextBox::default());
-                (self.st.results, self.st.selected) = (vec![], 0);
-                self.st.can_hibernate = util::session::can_hibernate();
+                self.prepare_search();
                 self.st.open_folders.clear();
                 self.st.user_picture = util::account_picture();
-                self.set_field(Some(Field::Search));
-                self.refresh_apps();
                 if self.st.cfg.search.recent {
                     jobs::recent(&self.link);
                 }
@@ -2846,6 +2844,13 @@ impl App {
             }
             _ => {}
         }
+    }
+    fn prepare_search(&mut self) {
+        self.st.drafts.insert(Field::Search, TextBox::default());
+        (self.st.results, self.st.selected) = (vec![], 0);
+        self.st.can_hibernate = util::session::can_hibernate();
+        self.set_field(Some(Field::Search));
+        self.refresh_apps();
     }
     /// Close what is open. `back`: return the keyboard to whoever had it.
     pub fn close(&mut self, back: bool) {

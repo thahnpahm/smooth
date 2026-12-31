@@ -38,6 +38,8 @@ pub enum What {
     Calendar,
     Start,
     StartFolder(u32),
+    /// The search without Start: a bar in the middle of the screen.
+    Search,
     Code,
     /// What was copied, to choose from.
     Clips,
@@ -1167,6 +1169,14 @@ impl State {
     }
     pub fn pins(&self) -> &[String] {
         self.cfg.bar.pins.as_deref().unwrap_or(&self.taskbar_pins)
+    }
+    /// Where Win+S searches.
+    pub fn search_panel(&self) -> What {
+        if self.cfg.search.spotlight {
+            What::Search
+        } else {
+            What::Start
+        }
     }
     pub fn start_pins(&self) -> StartPins {
         self.cfg.bar.start_pins.clone().unwrap_or_else(|| StartPins::from_bar(self.pins()))
