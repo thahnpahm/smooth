@@ -3,6 +3,12 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.105
+
+### Đã sửa
+
+- Hạn mức Antigravity trên thanh có biểu tượng riêng, không còn là chữ A. Phần này do iammarxg vẽ.
+
 ## 0.7.104
 
 ### Mới
