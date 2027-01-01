@@ -33,6 +33,8 @@ pub struct App {
     pub place: String,
     /// The folder it is in, in the Start menu of Windows. Only found out when asked for.
     pub folder: String,
+    /// Left out of the list in Start, as it is no app; see `applist::aside`. The search finds it, and it can be pinned.
+    pub aside: bool,
     pub remove: Remove,
 }
 
@@ -94,7 +96,10 @@ fn on_desktop() -> Vec<(App, bool)> {
         let target = prop(&i, &PKEY_Link_TargetParsingPath);
         // Asking for a file on the network could wake a computer that sleeps.
         let program = target.to_lowercase().ends_with(".exe") && !target.starts_with("\\\\") && Path::new(&target).is_file();
-        program.then(|| (App { id, target, ..app }, !prop(&i, &PKEY_Link_Arguments).is_empty()))
+        let args = prop(&i, &PKEY_Link_Arguments);
+        let mut app = App { id, target, ..app };
+        app.aside = aside(&app, &args);
+        program.then_some((app, !args.is_empty()))
     });
     found.collect()
 }
@@ -145,6 +150,14 @@ pub fn sort_into_folders(apps: &mut [App]) {
     }
 }
 
+/// The one tool of Windows that stays in the list: it opens the folder of them.
+const WINDOWS_TOOLS: &str = "Microsoft.Windows.AdministrativeTools";
+fn aside(a: &App, args: &str) -> bool {
+    let windows = std::env::var("SystemRoot").unwrap_or_default();
+    let here = a.target.get(1..3) == Some(":\\");
+    !a.id.contains('!') && a.id != WINDOWS_TOOLS && a.id != EXPLORER && (smooth_core::applist::aside(&a.name, &a.target, args, &windows) || here && Path::new(&a.target).is_dir())
+}
+
 /// Everything in the Start menu's app list, and the programs on the desktop.
 pub fn installed() -> Vec<App> {
     let read = || -> Result<Vec<(App, bool)>> {
@@ -168,7 +181,9 @@ pub fn installed() -> Vec<App> {
                     a.place = get(&PACKAGE_PLACE);
                     a.remove = removable(get(&PACKAGE_NAME));
                 }
-                out.push((a, !get(&PKEY_Link_Arguments).is_empty()));
+                let args = get(&PKEY_Link_Arguments);
+                a.aside = aside(&a, &args);
+                out.push((a, !args.is_empty()));
             }
             Ok(out)
         }

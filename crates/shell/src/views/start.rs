@@ -1,6 +1,7 @@
 //! Start and search are one panel: typing turns the first into the second.
 use crate::state::*;
 use crate::ui::*;
+use smooth_compose::{Align, TextStyle};
 use smooth_core::applist::{self, Row};
 use smooth_core::color::{rgb, Color};
 use smooth_core::config::{AppsAs, StartAt, StartSize};
@@ -55,7 +56,7 @@ pub fn cols(st: &State, folder: bool) -> usize {
 /// The apps listed below the pins.
 fn listed(st: &State) -> Vec<&smooth_platform::apps::App> {
     let s = &st.cfg.search;
-    st.apps.iter().filter(|a| s.all_apps && !s.hidden.contains(&a.id)).collect()
+    st.apps.iter().filter(|a| s.all_apps && !a.aside && !s.hidden.contains(&a.id)).collect()
 }
 /// The same as a list.
 fn rows(st: &State) -> Vec<Row> {
@@ -320,8 +321,10 @@ pub fn tile_icon(spot: Rect) -> Rect {
     rect(spot.cx() - ICON_SIZE / 2.0, spot.y + 12.0, ICON_SIZE, ICON_SIZE)
 }
 
+/// On two lines if it has to be. The first is at the same height either way.
 fn tile_name(ui: &Ui, r: Rect, name: &str) {
-    ui.center(name, rect(r.x + 5.0, r.bottom() - 31.0, r.w - 10.0, 20.0), 12.0, 400, ui.c.text);
+    let style = TextStyle { wrap: true, ..Ui::style(12.0, 400, ui.c.text, Align::Center) };
+    ui.p.text(name, rect(r.x + 5.0, r.y + 58.0, r.w - 10.0, 32.0), style);
 }
 
 /// Draw both the static tiles and their individual layers during a drag.

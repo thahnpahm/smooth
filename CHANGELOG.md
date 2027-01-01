@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.108
+
+### Đã sửa
+
+- Mục "Tất cả ứng dụng" trong Start chỉ còn ứng dụng. Thư mục, mục gỡ cài đặt, tài liệu hướng dẫn và công cụ quản trị của Windows không còn nằm lẫn trong đó. Công cụ quản trị nằm trong "Công cụ Windows" như Start của Windows 11, và ô tìm kiếm vẫn tìm ra mọi thứ. Mục bạn đã ghim không đổi.
+- Tên ứng dụng dài xuống dòng thứ hai thay vì bị cắt.
+
 ## 0.7.107
 
 ### Đã sửa

@@ -72,6 +72,28 @@ pub fn letters<'a>(names: impl Iterator<Item = &'a str>) -> Vec<(char, usize)> {
     out
 }
 
+/// Programs of Windows that are mostly there to start something else.
+const HOSTS: [&str; 8] = ["cmd", "powershell", "wscript", "cscript", "mshta", "rundll32", "msiexec", "explorer"];
+
+/// Whether a shortcut in the app list of Windows is for something nobody would call an app: a folder, an installer or
+/// uninstaller, a manual, or one of the tools Windows itself keeps out of its own list, in "Windows Tools" and "Accessibility".
+/// `windows` is the folder of Windows. Names are only English here; what an uninstaller is called on the disk always is.
+pub fn aside(name: &str, target: &str, args: &str, windows: &str) -> bool {
+    let (target, args) = (target.to_lowercase(), args.to_lowercase());
+    let file = target.rsplit('\\').next().unwrap_or_default();
+    let (stem, kind) = file.rsplit_once('.').unwrap_or((file, ""));
+    let on_disk = target.get(1..3) == Some(":\\") || target.starts_with("\\\\");
+    let first = name.split_whitespace().next().unwrap_or_default().to_lowercase();
+    let removes = stem.starts_with("unins") || stem == "msiexec" && args.contains("/x");
+    let of_windows = target.strip_prefix(&windows.to_lowercase()).is_some_and(|t| t.starts_with('\\'));
+    on_disk && kind.is_empty()
+        || removes
+        || matches!(first.as_str(), "install" | "uninstall")
+        || args.contains("pydoc")
+        || stem == "platform_experiences_helper"
+        || of_windows && (args.is_empty() || !HOSTS.contains(&stem))
+}
+
 /// Which folder an app is in, from the shortcuts in the Start menu: their names, and their folders if they are in one.
 /// A name that is found in more than one place belongs to none of them.
 pub fn homes(shortcuts: Vec<(String, Option<String>)>) -> HashMap<String, String> {
@@ -119,6 +141,39 @@ mod tests {
     #[test]
     fn a_letter_leads_to_its_first_app() {
         assert_eq!(letters(["7-Zip", "9x", "Ägypten", "Audio", "Édith", "Яндекс", "微信", "메모장"].into_iter()), [('#', 0), ('A', 2), ('E', 4), ('Я', 5), ('…', 6)]);
+    }
+    #[test]
+    fn what_is_not_an_app() {
+        let aside = |name, target, args| aside(name, target, args, r"C:\Windows");
+        for (name, target, args) in [
+            ("Downloads", r"D:\Downloads", ""),
+            ("Share", r"\\nas\films", ""),
+            ("Uninstall Player", r"C:\P\unins000.exe", ""),
+            ("Player entfernen", r"C:\P\Uninstall.exe", ""),
+            ("Remove Node", r"C:\Windows\SysWOW64\msiexec.exe", "/x {89850E15}"),
+            ("Install Additional Tools for Node.js", r"C:\Windows\System32\cmd.exe", r#"/c "C:\N\install_tools.bat""#),
+            ("Python 3.12 Module Docs", r"C:\Py\python.exe", "-m pydoc -b"),
+            ("PlatformExperiencesHelper", r"C:\Edge\platform_experiences_helper.exe", ""),
+            ("Services", r"C:\Windows\system32\services.msc", ""),
+            ("Event Viewer", r"C:\WINDOWS\system32\eventvwr.msc", "/s"),
+            ("Registry Editor", r"C:\Windows\regedit.exe", ""),
+            ("Command Prompt", r"C:\Windows\system32\cmd.exe", ""),
+        ] {
+            assert!(aside(name, target, args), "{name}");
+        }
+        for (name, target, args) in [
+            ("Word", r"C:\Office\WINWORD.EXE", ""),
+            ("Calculator", "", ""),
+            ("A Game", "steam://rungameid/1", ""),
+            ("Control Panel", "::{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", ""),
+            ("Anaconda Prompt", r"C:\Windows\System32\cmd.exe", r"/K C:\A\activate.bat"),
+            ("IDLE", r"C:\Py\pythonw.exe", r"C:\Py\idle.pyw"),
+            ("Revo Uninstaller", r"C:\Revo\RevoUnin.exe", ""),
+            ("Notes", r"C:\WindowsNotes\notes.exe", ""),
+            ("", "", ""),
+        ] {
+            assert!(!aside(name, target, args), "{name}");
+        }
     }
     #[test]
     fn homes_of_apps() {

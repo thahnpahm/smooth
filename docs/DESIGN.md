@@ -465,6 +465,10 @@ field never moves. It closes with a click elsewhere, as Start does, but has noth
 Shortcuts on the desktop count as apps when they start a program and the Start menu does not have it. The names of files that programs keep for
 themselves, such as `node_modules`, are left out.
 
+The app list of Windows is made of shortcuts, and not each of them is an app. Folders, uninstallers, manuals and the tools Windows keeps in "Windows
+Tools" and "Accessibility" are left out of all apps in Start (`applist::aside`). They are only marked, not dropped: the search finds them, and a
+pin of one stays.
+
 ## What Windows knows about apps
 
 - The pins of its Start menu come from `Export-StartLayout`, once, when the user asks for them. Folders are not in there, only the apps in them. Windows

@@ -56,6 +56,7 @@ powershell -ExecutionPolicy Bypass -File cai-dat.ps1 -KhoiPhuc -Moi <smooth.exe 
 - **Hạn mức Antigravity** (`ai.antigravity`, mặc định tắt): hỏi `agy usage --json`, ý tưởng từ PR 2174 của repo gốc nhưng viết lại. `antigravity_report` ở `core/src/usage/asked.rs`, `shell/src/ask.rs`. Logo ở `views/marks.rs` lấy từ PR 2237. Không đổi sang `agy -p /usage`: lệnh đó mở trang đăng nhập khi chưa đăng nhập. Giải thích ở mục "Limits and faces" của `docs/DESIGN.md`.
 - **Tự cài bản mới khi vắng người** (`general.auto_update`, mặc định tắt): `App::update_alone`, `Memory::trusts`. Giải thích ở mục "Updating" của `docs/DESIGN.md`. Bản phát hành lỗi sẽ tự vào máy ai bật mục này, nên phải chạy thử trước khi đăng.
 - **Ô giữa cao bằng các ô khác:** `PILL_H` ở `views/bar.rs` bằng `H` (bản gốc là 46 và 40), chữ hai dòng trong ô dời lên 3. Ghép bản mới của tác giả thì kiểm lại các tọa độ này.
+- **"Tất cả ứng dụng" chỉ có ứng dụng:** `applist::aside` bỏ thư mục, trình cài và gỡ, tài liệu, công cụ của Windows khỏi danh sách trong Start (`App::aside`, lọc ở `listed` trong `views/start.rs`). Chúng vẫn ở trong `st.apps` để tìm kiếm và ghim. Tên dài xuống hai dòng ở `tile_name`.
 
 ## Quy tắc
 
