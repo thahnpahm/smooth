@@ -495,6 +495,11 @@ thirty while they are only on the bar, and not when a file has newer ones. `plat
 live in a job that ends them with everything they started. Neither the keys they sign in with nor the addresses they call are any business of Smooth: a service that has no such
 command, or whose terms do not allow another program to start it, is left out.
 
+Antigravity writes nothing down, so there is one switch for it, `ai.antigravity`, off at first. Its command is asked `agy usage --json`, at the same pace as the
+others. Google allows that as long as it is the command as it comes, with its own sign-in. Not `agy -p /usage`, which opens a page to sign in when nobody is. It has limits for
+groups of models, and each of them is an account here. Every start of it would look for a new version of `agy` in a window of its own, and the job would end that
+halfway, so `platform/ask.rs` sets `AGY_CLI_DISABLE_AUTO_UPDATE` for what it starts. It does take five seconds and starts the servers and plugins the user has set up in it.
+
 The agents of T3 Code come from its database, `userdata/statev2.sqlite`. It is opened read-only and only for the length of one query (3 ms on a
 database of 1.2 GB), because T3 Code replaces the file when it tidies up, and only after its write-ahead log has changed. The query asks for
 titles and states, never for messages. `core/agents.rs` decides what they mean, by the rules T3 Code applies itself. A database this does not
@@ -599,7 +604,11 @@ every three seconds until it can tell (`App::look_through`), and makes its windo
 ## Updating
 
 `shell/update.rs` does it, `core/release.rs` reads what GitHub says. Smooth looks for a new version 40 seconds after it starts and every six hours, and tells about each
-version once. It never installs anything by itself.
+version once. It installs nothing by itself unless `general.auto_update` is on, which it is not at first.
+
+With that on, `App::update_alone` looks once a minute whether a new version is known and nobody would notice: no key and no mouse for three minutes, no panel open, no game or
+full screen, no timer, no quiet time. Then it does what a click on *Update now* does. A version that was taken back once is remembered as `refused` and does not come
+by itself again. After any other failure the next look at GitHub comes first, six hours later.
 
 A release counts if it is neither a draft nor a preview, its number is higher, and it has a file `smooth.exe` in this repository with a
 SHA-256 sum. A program built for ARM64 looks for `smooth-arm64.exe` instead, so neither takes the file of the other. The sum is the one GitHub works
@@ -629,7 +638,7 @@ In `%LOCALAPPDATA%\Smooth` (or the folder in `SMOOTH_HOME`):
 | `stash` | the pictures that were copied |
 | `taskbar.txt` | there only while the taskbar is hidden |
 | `timer.json` | there only during an update: the timer that was running |
-| `update.json` | which version ran last, and which one you have been told about |
+| `update.json` | which version ran last, which one you have been told about, and which one did not start |
 | `claude.json`, `claude-….json` | the last plan limits Claude Code reported, one file for each account |
 | `crash.txt` | the last panic, if there was one; it is not sent anywhere |
 
@@ -649,5 +658,4 @@ Every file is written next to the old one and then swapped in, so a power cut le
 ## Left out on purpose
 
 - An assistant to chat with: not before 1.0. It needs keys, a renderer for answers, and a good reason to be in a shell.
-- Updates that install themselves: a shell should not restart in the middle of something.
 - Replacing Win+Tab and virtual desktops: Windows has no public interface for them, so the island uses the shortcuts of Windows.

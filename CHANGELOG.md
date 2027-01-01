@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.104
+
+### Mới
+
+- Xem hạn mức Antigravity cạnh Claude và Codex: nhóm Gemini và nhóm Claude/GPT, mỗi nhóm có mức 5 giờ và mức tuần. Bật trong Cài đặt, mục Hạn mức AI. Smooth hỏi lệnh `agy` chính thức nửa giờ một lần, không gửi câu nào cho AI và không đọc tài khoản của bạn.
+- Tự cài phiên bản mới khi bạn rời máy từ 3 phút. Smooth chờ nếu bạn đang chơi game, xem toàn màn hình, chia sẻ màn hình hoặc hẹn giờ. Bản nào từng không mở được thì không tự cài lại. Mặc định tắt, bật trong Cài đặt, mục Giới thiệu.
+
 ## 0.7.103
 
 ### Đã sửa

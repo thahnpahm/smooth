@@ -120,6 +120,8 @@ pub struct Memory {
     pub told: String,
     /// One that did not start and was taken back.
     pub failed: String,
+    /// The last one that was taken back, for good.
+    pub refused: String,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum News {
@@ -131,9 +133,16 @@ impl Memory {
     pub fn begin(&mut self, own: Version) -> Option<News> {
         let was = Version::parse(&std::mem::replace(&mut self.ran, own.to_string()));
         match std::mem::take(&mut self.failed) {
-            f if !f.is_empty() => Some(News::Failed(f)),
+            f if !f.is_empty() => {
+                self.refused = f.clone();
+                Some(News::Failed(f))
+            }
             _ => was.filter(|w| *w < own).map(|_| News::Updated),
         }
+    }
+    /// Whether this version may come without being asked for. One that did not start here would only fail again.
+    pub fn trusts(&self, v: Version) -> bool {
+        Version::parse(&self.refused) != Some(v)
     }
     /// Whether this version is still news. It is only once.
     pub fn tell(&mut self, v: Version) -> bool {
@@ -219,7 +228,9 @@ mod tests {
         // Back to an old one by hand.
         assert_eq!(m.begin(Version(0, 2, 0)), None);
         m.failed = "0.3.1".into();
+        assert!(m.trusts(Version(0, 3, 1)));
         assert_eq!(m.begin(Version(0, 2, 0)), Some(News::Failed("0.3.1".into())));
+        assert!(!m.trusts(Version(0, 3, 1)) && m.trusts(Version(0, 3, 2)));
         assert_eq!(m.begin(Version(0, 2, 0)), None);
     }
 }

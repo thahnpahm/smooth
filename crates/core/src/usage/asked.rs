@@ -9,6 +9,8 @@ const MONTH: i64 = 30 * DAY;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Report {
     Limits(Plan),
+    /// The same from a service that has limits for groups of models, and none on everything.
+    Groups(Vec<Plan>),
     /// An answer, but with no limits: not signed in with a plan, or too old to give them in this form.
     Nothing,
     /// The question was taken for a conversation, which counts towards the limits. Never ask again.
@@ -94,6 +96,18 @@ pub fn codex_report(answer: &Value, seen: i64) -> Report {
     report("codex", "Codex", windows.into_iter().flatten().collect(), seen)
 }
 
+/// The answer of Antigravity to `agy usage --json`.
+pub fn antigravity_report(json: &str, seen: i64) -> Report {
+    let Ok(v) = serde_json::from_str::<Value>(json) else { return Report::Nothing };
+    if ["/num_turns", "/usage/total_tokens"].iter().any(|p| v.pointer(p).and_then(Value::as_f64).is_some_and(|n| n > 0.0)) {
+        return Report::Spent;
+    }
+    match super::saved::plans(&v, "antigravity", seen) {
+        p if p.is_empty() => Report::Nothing,
+        p => Report::Groups(p),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::merge;
@@ -165,6 +179,24 @@ mod tests {
         assert_eq!(of(&format!(r#"{{"rateLimits":{limits}}}"#)), Report::Limits(p));
         for none in ["null", "{}", r#"{"rateLimits":{"primary":null,"secondary":null}}"#, &format!(r#"{{"rateLimits":{model}}}"#)] {
             assert_eq!(of(none), Report::Nothing, "{none}");
+        }
+    }
+    #[test]
+    fn reads_what_antigravity_answers() {
+        let told = r#"{"conversation_id":"","status":"SUCCESS","num_turns":0,"usage":{"total_tokens":0},"command":{"name":"usage","data":{"groups":[
+            {"name":"Gemini Models","buckets":[{"id":"gemini-weekly","window":"weekly","remaining_fraction":0.75},{"id":"gemini-5h","window":"5h","remaining_fraction":0.5,"reset_time":"1970-01-01T05:00:00Z"}]},
+            {"name":"Claude and GPT models","buckets":[{"id":"3p-5h","window":"5h","remaining_fraction":1}]}]}}}"#;
+        let Report::Groups(p) = antigravity_report(told, 9) else { panic!() };
+        assert_eq!(
+            p.iter().map(|p| (p.id.as_str(), p.maker.as_str(), p.seen)).collect::<Vec<_>>(),
+            [("antigravity#Gemini Models", "Antigravity", 9), ("antigravity#Claude and GPT models", "Antigravity", 9)]
+        );
+        assert_eq!((&p[0].windows[..], &p[1].windows[..]), (&[win(50.0, 18000, 18000), win(25.0, 0, 7 * DAY)][..], &[win(0.0, 0, 18000)][..]));
+        for (was, is) in [("\"num_turns\":0", "\"num_turns\":1"), ("\"total_tokens\":0", "\"total_tokens\":5")] {
+            assert_eq!(antigravity_report(&told.replace(was, is), 0), Report::Spent, "{is}");
+        }
+        for none in ["", "Error: Please sign in", r#"{"status":"ERROR","num_turns":0}"#, &told[..200]] {
+            assert_eq!(antigravity_report(none, 0), Report::Nothing, "{none}");
         }
     }
     #[test]

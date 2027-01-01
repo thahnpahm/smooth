@@ -56,6 +56,8 @@ pub fn talk(exe: &Path, args: &[&str], dir: &Path, time: Duration, first: Option
     let job = Job::new().map_err(Error::other)?;
     let mut c = Command::new(exe);
     c.args(args).current_dir(dir).stdin(if first.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::null());
+    // Antigravity would look for a new version of itself meanwhile, in a window of its own, and be cut off in the middle of it.
+    c.env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
     let mut p = c.creation_flags(CREATE_NO_WINDOW.0).spawn()?;
     // Nothing runs that could not be ended.
     if let Err(e) = job.take(&p) {

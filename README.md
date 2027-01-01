@@ -205,7 +205,8 @@ Needs Windows 11, on x64 or ARM64. It is made on build 26300 and used on others.
 
 **Updates** come from inside. When there is a new version, the pill says so; a click shows what is new, and *Update now* brings
 it. Smooth is back within a second or two, with the timer still running. If the new version does not start, the old one takes its place
-again. Nothing is installed without that click, and *Settings → About* has a switch to stop looking.
+again. Nothing is installed without that click, unless you switch on *Install new versions by itself* in *Settings → About*: then it happens
+while you are away. Another switch there stops looking.
 
 ## What it costs
 

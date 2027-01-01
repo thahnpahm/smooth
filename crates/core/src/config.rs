@@ -429,6 +429,8 @@ pub struct General {
     pub welcomed: bool,
     /// Ask GitHub for new versions.
     pub updates: bool,
+    /// Put them in place while nobody is at the computer.
+    pub auto_update: bool,
 }
 
 /// Alt+Tab, unless it is left to Windows.
@@ -1060,6 +1062,8 @@ pub struct Ai {
     /// Read what the Claude app and Claude Code tell.
     pub claude: bool,
     pub codex: bool,
+    /// Ask the command of Antigravity, which starts it for a moment. It leaves nothing behind that could be read instead.
+    pub antigravity: bool,
     /// Ask Claude Code itself, which starts it for a moment. The same for Codex.
     pub ask_claude: bool,
     pub ask_codex: bool,
@@ -1105,6 +1109,7 @@ impl Default for General {
             second_calendar: Calendar::Off,
             welcomed: false,
             updates: true,
+            auto_update: false,
         }
     }
 }
@@ -1317,6 +1322,7 @@ impl Default for Ai {
             t3: true,
             claude: true,
             codex: true,
+            antigravity: false,
             ask_claude: false,
             ask_codex: false,
             orca: false,
@@ -1869,7 +1875,7 @@ mod tests {
     #[test]
     fn no_program_is_asked_unless_somebody_wants_it() {
         let ai = |s: &str| Config::parse(s).ai;
-        assert!(!ai("[ai]\ncodex = false\n").ask_claude && !ai("").ask_codex && !ai("").orca && ai("[ai]\nask_codex = true\n").ask_codex);
+        assert!(!ai("[ai]\ncodex = false\n").ask_claude && !ai("").ask_codex && !ai("").antigravity && !ai("").orca && ai("[ai]\nask_codex = true\n").ask_codex);
     }
     #[test]
     fn limits_count_down_unless_told_otherwise() {

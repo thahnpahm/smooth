@@ -164,6 +164,8 @@ const CODE: Duration = Duration::from_secs(45);
 const TOLD: Duration = Duration::from_millis(3500);
 /// How often to look for a new version, in milliseconds.
 const LOOK: u64 = 6 * 60 * 60_000;
+/// Seconds without a key or the mouse after which nobody is there.
+const AWAY: u32 = 180;
 
 const CONFIG: &str = "config.toml";
 const TODOS: &str = "todos.json";
@@ -920,6 +922,7 @@ impl App {
                 self.look_at_keyboard();
                 self.screen_time();
                 self.expire_clips();
+                self.update_alone();
                 self.after(Tick::Minute, (60 - self.st.now.rem_euclid(60)) as u64 * 1000 + 20);
             }
             Tick::Clock => {
@@ -2677,7 +2680,7 @@ impl App {
         let now = util::now();
         let secs = now - self.used.1;
         self.used.1 = now;
-        if self.visible && (1..=300).contains(&secs) && util::idle_seconds() < 180 && !self.used.0.is_empty() {
+        if self.visible && (1..=300).contains(&secs) && util::idle_seconds() < AWAY && !self.used.0.is_empty() {
             let id = self.used.0.clone();
             self.st.screen.add(self.st.today(), &id, secs);
             self.unsaved.screen = true;
@@ -3406,6 +3409,10 @@ impl App {
         self.after(Tick::Update, if news == Some(News::Updated) { 1000 } else { 40_000 });
         // By then the old copy has seen that this one is well.
         self.after(Tick::Clean, 40_000);
+        if news == Some(News::Updated) {
+            // It may have been put in place while the screen was locked.
+            self.after(Tick::Blind, 1500);
+        }
         let own = own.to_string();
         match news {
             Some(News::Updated) => self.say_update(&tr("Smooth is now {}").replace("{}", &own), tr("Click to see what is new")),
@@ -3432,6 +3439,26 @@ impl App {
             self.later(Tick::Update, LOOK);
         }
     }
+    pub fn update(&mut self) {
+        if let (Some(r), false) = (self.st.update.newer().cloned(), self.st.update.busy()) {
+            self.st.update.stage = Stage::Fetching(0.0);
+            self.dirty |= topic::UPDATE;
+            crate::update::fetch(&self.link, r, self.run.trial);
+        }
+    }
+    /// Whether the new version comes by itself.
+    fn comes_alone(&self) -> bool {
+        let g = &self.st.cfg.general;
+        g.updates && g.auto_update && self.st.update.newer().is_some_and(|r| self.memory.trusts(r.version))
+    }
+    /// A shell should not start again in the middle of something, so only while nobody is there and nothing goes on. After a failure the next
+    /// look at GitHub has to come first.
+    fn update_alone(&mut self) {
+        let something = self.quiet() || self.game || !self.covered.is_empty() || self.st.timer.is_some() || self.panel().is_some();
+        if self.st.update.stage == Stage::Rest && self.comes_alone() && !something && util::idle_seconds() >= AWAY {
+            self.update();
+        }
+    }
     fn newest(&mut self, a: Answer) {
         let u = &mut self.st.update;
         if u.busy() {
@@ -3453,6 +3480,9 @@ impl App {
         // Told once for each version, and not while somebody wants quiet. A later look tells it then.
         let Some(v) = self.st.update.newer().map(|r| r.version) else { return };
         let looking = asked || matches!(self.panel(), Some(What::Update));
+        if !looking && self.comes_alone() {
+            return;
+        }
         if (looking || !self.quiet() && !self.game) && self.memory.tell(v) {
             let _ = store::save(&crate::update::memory_file(), &self.memory);
             if looking {
