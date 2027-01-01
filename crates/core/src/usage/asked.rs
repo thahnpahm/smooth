@@ -28,7 +28,9 @@ pub fn claude_report(jsonl: &str, seen: i64) -> Report {
     let lines: Vec<Value> = jsonl.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
     let spent = |v: &Value| {
         let more = |p: &str| v.pointer(p).and_then(Value::as_f64).is_some_and(|n| n > 0.0);
-        more("/num_turns") || more("/total_cost_usd") || more("/message/usage/output_tokens")
+        // Somebody who is no longer signed in gets an error that counts as a turn, but never reached a model.
+        let failed = v.get("is_error").and_then(Value::as_bool) == Some(true);
+        more("/num_turns") && !failed || more("/total_cost_usd") || more("/message/usage/output_tokens")
     };
     if lines.iter().any(spent) {
         return Report::Spent;
@@ -152,6 +154,10 @@ mod tests {
             assert!(told().contains(was));
             assert_eq!(claude_report(&told().replace(was, is), 0), Report::Spent, "{is}");
         }
+        // An error is not free just because it is one.
+        let error = r#"{"type":"result","is_error":true,"num_turns":1,"total_cost_usd":0,"result":"Failed to authenticate"}"#;
+        assert_eq!(claude_report(error, 0), Report::Nothing);
+        assert_eq!(claude_report(&error.replace("usd\":0", "usd\":0.01"), 0), Report::Spent);
         // Even if it was stopped before the end.
         assert_eq!(claude_report("{\"type\":\"assistant\",\"message\":{\"usage\":{\"output_tokens\":3}}}\n{\"type\":\"res", 0), Report::Spent);
     }
