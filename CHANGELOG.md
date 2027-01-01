@@ -8,6 +8,7 @@ those who use Smooth: what they will notice, in plain words.
 ### Đã sửa
 
 - Hạn mức Antigravity trên thanh có biểu tượng riêng, không còn là chữ A. Phần này do iammarxg vẽ.
+- Bảng hạn mức AI hiện đúng icon của từng ứng dụng ngay lần mở đầu, không còn chữ cái thay thế.
 
 ## 0.7.104
 
