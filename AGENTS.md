@@ -1,6 +1,6 @@
 # Smooth: hướng dẫn cho AI
 
-App Windows 11 viết bằng Rust, thay thanh taskbar, Start, Alt+Tab và quick settings. Đây là bản fork của người dùng ([thahnpahm/smooth](https://github.com/thahnpahm/smooth), **public**), tách từ [fursonek/smooth](https://github.com/fursonek/smooth) **v0.7.1**. Trả lời người dùng bằng tiếng Việt; mã nguồn, chú thích và commit thì theo repo gốc, viết tiếng Anh.
+App Windows 11 viết bằng Rust, thay thanh taskbar, Start, Alt+Tab và quick settings. Đây là bản fork của người dùng ([thahnpahm/smooth](https://github.com/thahnpahm/smooth), **public**), tách từ [fursonek/smooth](https://github.com/fursonek/smooth) **v0.7.2**. Trả lời người dùng bằng tiếng Việt; mã nguồn, chú thích và commit thì theo repo gốc, viết tiếng Anh.
 
 Đọc trước khi sửa: `docs/DESIGN.md` (cách hoạt động và lý do), `CONTRIBUTING.md` (cách sửa), `README.md` (tính năng, phím tắt).
 
@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File cai-dat.ps1 -KhoiPhuc -Moi <smooth.exe 
 
 **Phát hành bản mới** (chỉ khi được yêu cầu):
 
-1. Số phiên bản là số gốc với phần cuối nhân 100 rồi cộng dần: gốc 0.7.1 thì 0.7.101, 0.7.102; gốc 0.8.0 thì 0.8.1, 0.8.2. Phải lớn hơn bản trước, app không lùi về số nhỏ hơn.
+1. Số phiên bản là số gốc với phần cuối nhân 100 rồi cộng dần: gốc 0.7.2 thì 0.7.201, 0.7.202; gốc 0.8.0 thì 0.8.1, 0.8.2. Phải lớn hơn bản trước, app không lùi về số nhỏ hơn.
 2. Thêm mục `## x.y.z` đầu `CHANGELOG.md`, viết tiếng Việt cho người dùng (app hiện nguyên văn), sửa `version` trong `Cargo.toml`, chạy `cargo check` để `Cargo.lock` theo. Kiểm tra, `gop`.
 3. Build `--release` trong bản sao, `smooth.exe --version` phải ra đúng số.
 4. `git push origin main`, `git tag vx.y.z`, `git push origin vx.y.z`, rồi `gh release create vx.y.z <smooth.exe> -R thahnpahm/smooth --title "Smooth x.y.z" --notes-file <mục changelog>`. Tên file phải là `smooth.exe`, không để bản nháp hay prerelease.

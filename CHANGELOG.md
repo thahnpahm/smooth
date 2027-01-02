@@ -3,6 +3,23 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.201
+
+Ghép bản 0.7.2 của tác giả, chủ yếu là sửa lỗi (hơn 160 chỗ). Mọi phần riêng của bản này vẫn giữ nguyên.
+
+### Đã sửa
+
+- Cửa sổ bạn chọn trên thanh hoặc trong Alt+Tab chắc chắn hiện lên trước. Bấm vào một ứng dụng thì lần lượt qua hết các cửa sổ của nó, kể cả cửa sổ đang thu nhỏ.
+- Các cửa sổ và icon từng bị thiếu trên thanh nay hiện đủ. Thanh về đúng chỗ sau khi khóa máy.
+- Cửa sổ phóng to không còn che thanh hay để hở một khe ở mép màn hình.
+- Smooth chờ card màn hình sẵn sàng khi Windows khởi động và tự phục hồi khi card bị khởi động lại, thay vì tắt hoặc để trống. Explorer bận cũng không làm Smooth đứng theo.
+- Start mở được khi đang chơi game, không còn mở hai lần hay vừa mở đã đóng.
+- Chỉnh được âm lượng của ứng dụng từ Microsoft Store và ứng dụng phát ra thiết bị khác. Độ sáng chạy đúng trên nhiều laptop hơn.
+- Nhắc lịch đúng giờ. Thông báo ở lại khi bạn đang trỏ chuột vào.
+- Lịch sử sao chép không lưu khóa riêng đi kèm chứng chỉ và địa chỉ có chứa mật khẩu. Tìm trong đó nhanh hơn.
+- Icon ở khay hệ thống không còn biến mất khi ứng dụng thay icon, và ghim được nhiều icon của cùng một ứng dụng.
+- Cập nhật không thành thì bản cũ được đặt lại.
+
 ## 0.7.108
 
 ### Đã sửa
@@ -57,6 +74,55 @@ Bản riêng đầu tiên, dựa trên Smooth 0.7.1. Từ bản này, Smooth nh�
 - Thanh tìm kiếm riêng: Alt+Space hoặc Win+S mở một thanh ở giữa màn hình, không kèm Start. Bật trong Cài đặt, mục Start và tìm kiếm.
 - Khi tìm tập tin, thư mục trùng đúng tên đứng ngay đầu, dù lâu rồi chưa sửa.
 - Kết quả không còn lẫn dữ liệu của công cụ lập trình và công cụ AI, như .cargo hay .claude trong thư mục người dùng.
+
+## 0.7.2
+
+Only repairs this time, more than 160 of them, and most were sent in by you.
+
+### Windows and the bar
+
+- A window you choose on the bar or in Alt+Tab comes to the front for certain. Sometimes only its button lit up, and it stayed behind
+  the others.
+- The bar stays on the desktop when a full-screen window is open behind it, and comes back to its place after the PC was locked.
+- Windows and icons that were missing on the bar are found: windows without a title, windows that appear late, and apps that get
+  their name a moment after they start.
+- Maximized windows with a title bar of their own keep their distance to the bar, and no gap is left at the edge.
+- Clicking an app goes through all of its windows. It could get stuck at the one in use, so that a minimized one never came back.
+- "End task" ends only the program whose icon was clicked.
+- An idle bar is idle on Windows 10 too. Some animations never came to rest there and kept the processor busy.
+- Smooth waits for the graphics when Windows starts, and recovers when the graphics card is reset, where it used to close or stay empty.
+- It no longer stands still while Explorer is busy.
+
+### Start, search and keys
+
+- Start opens over a game and no longer opens twice or shuts at once when another program replays the Windows key.
+- Programs started from Smooth run without the rights of an administrator when Smooth has them, and see variables you changed in
+  Windows since.
+- The calculator keeps small differences between large numbers, and no longer takes a subtraction for a date.
+- Timers and appointments are understood in more ways of saying the time, in German, Croatian, Spanish, Catalan, Portuguese, Arabic,
+  Thai, Bengali, Hindi and Chinese.
+- Search works while Chinese, Japanese or Korean is being typed.
+
+### Sound, screen and devices
+
+- The volume of Store apps, and of apps that play on another output, can be changed.
+- Brightness works on laptops whose panel calls itself external, and shows only what the monitor really took.
+- VPNs from the phone book of Windows are listed, Wi-Fi shows its name next to a VPN, and the airplane mode switch is the one of Windows.
+- A headset appears once, with the battery of the weaker earbud.
+
+### Pill, clipboard and notification area
+
+- Reminders of appointments come on time.
+- Notifications stay while the pointer is on them, and the icons of their apps are found more often.
+- A private key next to a certificate, and an address with a password in it, are not kept in the clipboard list.
+- Damaged settings are kept when a backup of them cannot be made.
+- Searching the clipboard takes a third of the time.
+- Icons in the notification area no longer vanish when a program replaces them, and several of one program can be pinned.
+
+### Updates and languages
+
+- If handing over to a new version fails, the old one is put back.
+- Better wording in Arabic, Portuguese, Russian and Vietnamese.
 
 ## 0.7.1
 

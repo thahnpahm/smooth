@@ -31,12 +31,14 @@ fn key(name: &str) -> String {
 
 /// `apps` are names and folders. A folder with a single app would only be in the way of it.
 pub fn rows(apps: &[(&str, &str)], open: &BTreeSet<String>) -> Vec<Row> {
+    // Search and sorting ignore accents, but distinct Windows folder names do not.
+    let folder_key = |name: &str| name.to_lowercase();
     let mut folders: HashMap<String, Vec<usize>> = HashMap::new();
     for (i, (_, f)) in apps.iter().enumerate().filter(|a| !a.1 .1.is_empty()) {
-        folders.entry(key(f)).or_default().push(i);
+        folders.entry(folder_key(f)).or_default().push(i);
     }
     folders.retain(|_, v| v.len() > 1);
-    let alone = (0..apps.len()).filter(|&i| !folders.contains_key(&key(apps[i].1))).map(|i| (apps[i].0, vec![i], false));
+    let alone = (0..apps.len()).filter(|&i| !folders.contains_key(&folder_key(apps[i].1))).map(|i| (apps[i].0, vec![i], false));
     let mut top: Vec<(&str, Vec<usize>, bool)> = alone.collect();
     top.extend(folders.into_values().map(|v| (apps[v[0]].1, v, true)));
     top.sort_by_cached_key(|(name, v, _)| (letter(name).0, key(name), v[0]));
@@ -93,6 +95,10 @@ pub fn aside(name: &str, target: &str, args: &str, windows: &str) -> bool {
         || stem == "platform_experiences_helper"
         || of_windows && (args.is_empty() || !HOSTS.contains(&stem))
 }
+/// The shell can include the shortcut extension in the display name.
+pub fn shortcut_name(name: &str) -> &str {
+    name.rsplit_once('.').filter(|(stem, ext)| !stem.is_empty() && ext.eq_ignore_ascii_case("lnk")).map_or(name, |(stem, _)| stem)
+}
 
 /// Which folder an app is in, from the shortcuts in the Start menu: their names, and their folders if they are in one.
 /// A name that is found in more than one place belongs to none of them.
@@ -107,6 +113,13 @@ pub fn homes(shortcuts: Vec<(String, Option<String>)>) -> HashMap<String, String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_last_shortcut_suffix_is_hidden() {
+        for (name, shown) in [("foobar2000.lnk", "foobar2000"), ("程式.2.LNK", "程式.2"), ("A.lnk.bak", "A.lnk.bak"), (".lnk", ".lnk"), ("Notepad", "Notepad")] {
+            assert_eq!(shortcut_name(name), shown);
+        }
+    }
 
     fn show(apps: &[(&str, &str)], open: &[&str]) -> Vec<String> {
         let open = open.iter().map(|s| s.to_string()).collect();
@@ -125,6 +138,13 @@ mod tests {
         assert_eq!(show(&apps, &[]), closed);
         assert_eq!(show(&apps, &["Visual Studio"])[6..9], ["v Visual Studio 2", "  Blend", "  Debuggable Package Manager"]);
         assert!(show(&[], &[]).is_empty());
+    }
+    #[test]
+    fn folder_identity_preserves_accents() {
+        let apps = [("One", "Cafe"), ("Two", "CAFE"), ("Three", "Café"), ("Four", "CAFÉ")];
+        assert_eq!(show(&apps, &[]), ["[C]", "> Cafe 2", "> Café 2"]);
+        assert_eq!(show(&apps, &["Café"]), ["[C]", "> Cafe 2", "v Café 2", "  Four", "  Three"]);
+        assert_eq!(show(&[("One", "Cafe"), ("Two", "Café")], &[]), ["[O]", "One", "[T]", "Two"]);
     }
     #[test]
     fn other_writing() {

@@ -110,22 +110,32 @@ pub fn place_of(st: &State, sh: &Shared, ctx: Ctx, p: &Panel, apps: Option<Rect>
         What::Menu(_) => layout::at(st, ctx, p.from.x, p.from.y, s),
         // Magnified apps reach above the bar.
         What::Tip(_) => layout::above(st, ctx, p.from, s, if apps.is_some_and(|a| a.contains(p.from.cx(), p.from.cy())) { 19.0 } else { 9.0 }),
+        What::Home if st.cfg.bar.floating_panels && !st.cfg.bar.edge.upright() => layout::popover_middle(st, ctx, s),
         w if floats(st, w) => layout::popover(st, ctx, p.from, s),
         _ => layout::above(st, ctx, p.from, s, 10.0),
     }
 }
 
-/// Whether `glass` can be `tint` over something like `beside`, or is `tint` over black. `None` if the two look alike.
-fn see_through(glass: impl FnOnce() -> Color, beside: Color, tint: Color) -> Option<bool> {
+/// Whether `glass` can be `tint` over something like `beside`, or is `tint` over black. `None` if the two look alike, or the
+/// screen does not tell.
+fn see_through(glass: impl FnOnce() -> Option<Color>, beside: Option<Color>, tint: Color) -> Option<bool> {
     let most = |c: Color| c.r.max(c.g).max(c.b);
-    let (black, more) = (most(tint) * tint.a, most(beside) * (1.0 - tint.a));
-    (more >= 0.03).then(|| most(glass()) > black + more / 3.0)
+    let (black, more) = (most(tint) * tint.a, most(beside?) * (1.0 - tint.a));
+    (more >= 0.03).then(glass)?.map(|c| most(c) > black + more / 3.0)
 }
 
 /// Start can open in the middle of the screen too, and the search is always there. Unlike what is `in_the_middle` they
 /// close with a click elsewhere.
 fn centred(st: &State, w: &What) -> bool {
     *w == What::Search || *w == What::Start && st.cfg.search.start_at == StartAt::Middle
+}
+/// A centred Start keeps its top edge fixed while its height changes.
+fn popover_anchor(st: &State, w: &What, grow: (f32, f32)) -> (f32, f32) {
+    if centred(st, w) {
+        (0.5, 0.0)
+    } else {
+        grow
+    }
 }
 pub fn in_the_middle(w: &What) -> bool {
     matches!(w, What::Settings(_) | What::Welcome(_) | What::Switcher)
@@ -284,6 +294,8 @@ pub struct Overlay {
     spared: i32,
     /// What a tray icon has opened, while this is to stay below it.
     guest: isize,
+    /// The picture of a screenshot tool, which this stays below for as long as it is there.
+    capture: isize,
     hide_at: Option<Instant>,
     /// The showing window is gone from the screen.
     out: bool,
@@ -314,6 +326,8 @@ impl Overlay {
         let touch = Touch::new(gfx, edge.turn((620.0 * scale, 150.0 * scale)), Self::glow(st))?;
         let feeler = c.CreateSpriteVisual()?;
         feeler.SetSize(Vector2 { X: 1.0, Y: 1.0 })?;
+        // It counts for the blur all the same, but would be a bright dot over a dark window.
+        feeler.SetOpacity(0.004)?;
         desk.Children()?.InsertAtTop(&feeler)?;
         desk.Children()?.InsertAtTop(&touch.visual)?;
         desk.Children()?.InsertAtTop(&bars)?;
@@ -366,6 +380,7 @@ impl Overlay {
             covers: false,
             spared: 0,
             guest: 0,
+            capture: 0,
             hide_at: None,
             out: false,
         };
@@ -780,7 +795,7 @@ impl Overlay {
             }
         }
         let popover = floating(&panel, false);
-        let grows = if popover.as_ref().is_some_and(|p| centred(st, &p.what)) { (0.5, 0.5) } else { grow };
+        let grows = popover.as_ref().map_or(grow, |p| popover_anchor(st, &p.what, grow));
         let slots = [
             (&mut self.pop, popover, grows),
             (&mut self.sheet, sheet, if at_bar { grow } else { (0.5, 0.5) }),
@@ -991,7 +1006,10 @@ impl Overlay {
     /// After the screen was off: nothing may be left halfway.
     pub fn settle(&self) {
         for s in self.bar.iter().map(|b| &b.1).chain([&self.pop, &self.sheet, &self.menu, &self.note, &self.tip, &self.cargo].into_iter().flatten()) {
-            let _ = s.glass.settle();
+            let _ = s.glass.settle().and_then(|()| s.page.settle(self.scale));
+        }
+        for (_, c) in &self.carriers {
+            let _ = c.settle();
         }
     }
     /// Rebuild thumbnails only when their composition device has been lost.
@@ -1183,8 +1201,7 @@ impl Overlay {
                 let r = self.edge.place((f.rect.w, f.rect.h), Seat { at, off: inside, ..Default::default() });
                 Some((r.x, r.y))
             };
-            let (lx, ly) = f.local(x, y).or_else(below)?;
-            Some((s, f.page.hit(lx, ly)))
+            smooth_core::layout::bar_hit(f.local(x, y), below, |x, y| f.page.hit(x, y)).map(|place| (s, place))
         })
     }
     pub fn spot(&self, s: Slot, p: Place) -> Option<(&Spot, Rect)> {
@@ -1435,6 +1452,17 @@ impl Overlay {
         win::visible(self.input, !gone);
     }
 
+    /// Windows may move or resize our windows while the session is locked. Then the bar is seen in one place and takes its clicks
+    /// in another.
+    pub fn put_back(&self) {
+        let r = strip_rect(&self.m, self.edge, self.reach);
+        let b = self.input_bounds;
+        for (h, x, y, w, deep) in [(self.show, r.left, r.top, r.right - r.left, r.bottom - r.top), (self.input, self.m.x + b.0, self.m.y + b.1, b.2, b.3)] {
+            if win::bounds(h).is_some_and(|now| now != (x, y, w, deep)) {
+                win::place(h, x, y, w, deep);
+            }
+        }
+    }
     fn span(&mut self, deep: i32) {
         if deep != self.reach {
             self.reach = deep;
@@ -1534,10 +1562,19 @@ impl Overlay {
         }
     }
     fn lift_up(&self, h: isize) {
-        if self.guest != 0 && smooth_platform::wins::exists(self.guest) {
+        if smooth_platform::wins::captures(self.capture, self.m.id) {
+            win::behind(h, self.capture);
+        } else if self.guest != 0 && smooth_platform::wins::exists(self.guest) {
             win::below(h, self.guest);
         } else {
             win::raise(h);
+        }
+    }
+    /// A screenshot tool has covered a screen. Nothing has to be done when it is gone again: we are still above all others.
+    pub fn go_below(&mut self, capture: isize) {
+        if smooth_platform::wins::captures(capture, self.m.id) {
+            self.capture = capture;
+            self.raise();
         }
     }
     /// Stay below this window, or go on top again (0).
@@ -1637,15 +1674,15 @@ mod tests {
         let c = |r: u32, g: u32, b: u32| smooth_core::color::rgb(r << 16 | g << 8 | b);
         let dark = c(16, 18, 22).alpha(0.32);
         // As it was on a screen: with a dark window behind the bar.
-        assert_eq!(see_through(|| c(5, 6, 7), c(25, 25, 25), dark), Some(false));
-        assert_eq!(see_through(|| c(21, 22, 23), c(25, 25, 25), dark), Some(true));
-        assert_eq!(see_through(|| c(5, 6, 7), c(200, 140, 90), dark), Some(false));
+        assert_eq!(see_through(|| Some(c(5, 6, 7)), Some(c(25, 25, 25)), dark), Some(false));
+        assert_eq!(see_through(|| Some(c(21, 22, 23)), Some(c(25, 25, 25)), dark), Some(true));
+        assert_eq!(see_through(|| Some(c(5, 6, 7)), Some(c(200, 140, 90)), dark), Some(false));
         // Black behind it, or glass that is hardly any: nobody can tell, or see a difference.
-        assert_eq!(see_through(|| c(5, 6, 7), c(4, 4, 4), dark), None);
-        assert_eq!(see_through(|| c(16, 18, 22), c(90, 90, 90), dark.alpha(0.98)), None);
+        assert_eq!(see_through(|| Some(c(5, 6, 7)), Some(c(4, 4, 4)), dark), None);
+        assert_eq!(see_through(|| Some(c(16, 18, 22)), Some(c(90, 90, 90)), dark.alpha(0.98)), None);
         let light = c(250, 250, 252).alpha(0.6);
-        assert_eq!(see_through(|| c(151, 151, 152), c(120, 130, 160), light), Some(false));
-        assert_eq!(see_through(|| c(200, 204, 215), c(120, 130, 160), light), Some(true));
+        assert_eq!(see_through(|| Some(c(151, 151, 152)), Some(c(120, 130, 160)), light), Some(false));
+        assert_eq!(see_through(|| Some(c(200, 204, 215)), Some(c(120, 130, 160)), light), Some(true));
     }
     #[test]
     fn floating_panels_leave_their_islands_in_place() {
@@ -1670,6 +1707,17 @@ mod tests {
             st.cfg.bar.edge = edge;
             assert_eq!([What::Home, What::Quick(Quick::Main), What::Widget(Island::Cpu)].map(|w| grows_from(&st, &w)), [None; 3]);
         }
+    }
+    #[test]
+    fn a_floating_home_panel_lies_in_the_middle_of_the_screen() {
+        let sh = Gfx::fonts().unwrap();
+        let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None };
+        let mut st = State::new(Default::default(), look);
+        st.cfg.bar.floating_panels = true;
+        let ctx = Ctx { apps: 4, monitor: 0, w: 1920.0, h: 1080.0 };
+        let from = rect(200.0, 1040.0, 120.0, 40.0);
+        let r = place_of(&st, &sh, ctx, &Panel { what: What::Home, monitor: 0, from }, None);
+        assert!((r.x + r.w / 2.0 - ctx.w / 2.0).abs() <= 1.0, "{r:?}");
     }
     #[test]
     fn a_pill_never_lies_on_what_is_open_beside_an_upright_bar() {
@@ -1707,6 +1755,24 @@ mod tests {
                 assert_eq!(floats(&st, &What::Home), floating, "the others do not care");
             }
         }
+    }
+    #[test]
+    fn centered_start_resize_keeps_its_top_center_anchored() {
+        let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None };
+        let mut st = State::new(Default::default(), look);
+        let grow = (0.0, 1.0);
+        st.cfg.search.start_at = StartAt::Middle;
+        let anchor = popover_anchor(&st, &What::Start, grow);
+        assert_eq!(anchor, (0.5, 0.0));
+        assert_eq!(popover_anchor(&st, &What::Home, grow), grow, "other panels keep their anchor");
+
+        let (small, large) = (rect(100.0, 60.0, 640.0, 400.0), rect(20.0, 60.0, 800.0, 560.0));
+        let point = |r: Rect| (r.x + r.w * anchor.0, r.y + r.h * anchor.1);
+        assert_eq!(point(small), point(large), "resizing preserves the top-center anchor point");
+        assert_ne!(small.h, large.h);
+
+        st.cfg.search.start_at = StartAt::Button;
+        assert_eq!(popover_anchor(&st, &What::Start, grow), grow, "Start elsewhere keeps its anchor");
     }
     #[test]
     fn the_bar_leaves_only_when_nobody_needs_it() {
